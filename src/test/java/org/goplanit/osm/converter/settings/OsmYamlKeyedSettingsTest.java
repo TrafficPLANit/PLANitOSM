@@ -57,41 +57,11 @@ public class OsmYamlKeyedSettingsTest {
       Map.entry(OsmPublicTransportReaderSettings.class, OsmPublicTransportReaderYamlKeyedSettings.class));
 
   /**
-   * Each settings class extends its YAML keyed class directly, so its keys are inherited as they are
+   * Each settings class with a YAML keyed class extends it directly, declares and overrides no key or section, and
+   * its YAML keyed class declares only keys and sections, its reset and its logSettings(int)
    */
   @Test
-  public void eachSettingsClassExtendsItsYamlKeyedClass() {
-    assertEquals(List.of(),
-        SettingsCoverage.findSettingsClassesNotExtendingTheirYamlKeyedClassDirectly(YAML_KEYED_CLASS_BY_SETTINGS_CLASS));
-  }
-
-  /**
-   * A settings class declares no key or section of its own: they are all on its YAML keyed class
-   */
-  @Test
-  public void keysAreDeclaredOnTheYamlKeyedClassOnly() {
-    assertEquals(List.of(),
-        SettingsCoverage.findKeysAndSectionsDeclaredOnSettingsClasses(YAML_KEYED_CLASS_BY_SETTINGS_CLASS));
-  }
-
-  /**
-   * Every public method a YAML keyed class declares is a key or a section, its reset, which puts exactly those keys
-   * back to their defaults, or its logSettings, which logs exactly those keys: plain getters, conveniences and
-   * everything else for code are on the settings class
-   */
-  @Test
-  public void everyPublicMethodOfAYamlKeyedClassIsAKey() {
-    assertEquals(List.of(),
-        SettingsCoverage.findMethodsOfYamlKeyedClassesNotKeysOrSections(YAML_KEYED_CLASS_BY_SETTINGS_CLASS));
-  }
-
-  /**
-   * No settings class overrides a key or section method of its YAML keyed class, as an override would hide the method's
-   * annotations from the settings files
-   */
-  @Test
-  public void noKeyMethodIsOverridden() {
-    assertEquals(List.of(),
-        SettingsCoverage.findKeysAndSectionsOverriddenBySettingsClasses(YAML_KEYED_CLASS_BY_SETTINGS_CLASS));
+  public void yamlKeyedClassesHoldOnlyTheKeys() {
+    assertEquals(List.of(), SettingsCoverage.findYamlKeyedSplitProblems(YAML_KEYED_CLASS_BY_SETTINGS_CLASS));
   }
 }

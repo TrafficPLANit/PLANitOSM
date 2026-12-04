@@ -24,13 +24,13 @@ public class OsmBoundarySettingsConverterTest {
   @Test
   public void namedOsmBoundaryWrittenBack() {
     var boundary = OsmBoundary.of("City of Sydney", OsmBoundaryTags.ADMINISTRATIVE, "6", null);
-    assertEquals(boundary, converter.fromPlainValue(converter.toPlainValue(boundary)));
+    assertEquals(boundary, converter.fromRawValue(converter.toRawValue(boundary)));
   }
 
   /** A polygon is written as WKT and reads back equal, a box included, as a box is kept as its polygon */
   @Test
   public void polygonWrittenBack() {
     var box = OsmBoundary.of(150.5, 151.4, -34.2, -33.5);
-    assertEquals(box, converter.fromPlainValue(converter.toPlainValue(box)));
+    assertEquals(box, converter.fromRawValue(converter.toRawValue(box)));
   }
 }
