@@ -14,7 +14,6 @@ import java.util.TreeSet;
 import java.util.logging.Logger;
 
 import org.goplanit.algorithms.intersection.GreenRatioAlgorithmType;
-import org.goplanit.osm.converter.settings.OsmReaderSettingsFactory;
 import org.goplanit.osm.converter.settings.OsmSettingsTestUtils;
 import org.goplanit.osm.defaults.OsmModeAccessDefaultsCategory;
 import org.goplanit.osm.tags.OsmHighwayTags;
@@ -28,7 +27,7 @@ import org.goplanit.utils.mode.PredefinedModeType;
 import org.goplanit.utils.settings.UserOverride;
 import org.goplanit.utils.settings.problem.SettingsProblemKind;
 import org.goplanit.utils.test.LogRecorder;
-import org.goplanit.utils.test.SettingsFileAssertionUtils;
+import org.goplanit.utils.test.SettingsYamlAssertionUtils;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -63,7 +62,7 @@ public class OsmNetworkReaderYamlKeyedSettingsTest {
    * @param networkSection the lines of the network section, each indented by two spaces
    */
   private static void assertOneValueRefused(String networkSection) {
-    SettingsFileAssertionUtils.assertThrowsOneSettingsProblem(SettingsProblemKind.VALUE_REFUSED,
+    SettingsYamlAssertionUtils.assertThrowsOneSettingsProblem(SettingsProblemKind.VALUE_REFUSED,
         () -> fromNetworkSection(networkSection));
   }
 
@@ -130,7 +129,7 @@ public class OsmNetworkReaderYamlKeyedSettingsTest {
   @Test
   public void invalidOsmRelationIdToExcludeIsRefused() {
     assertOneValueRefused("  osmRelationsExcludedFromParsing: [0]\n");
-    var settings = OsmReaderSettingsFactory.createNetworkReaderSettings();
+    var settings = new OsmNetworkReaderSettings();
     assertThrows(IllegalArgumentException.class, () -> settings.excludeOsmRelationFromParsing(UserOverride.of(0L)));
     assertTrue(settings.getOsmRelationsExcludedFromParsing().isEmpty());
   }

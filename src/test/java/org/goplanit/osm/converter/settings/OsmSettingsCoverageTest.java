@@ -61,4 +61,10 @@ public class OsmSettingsCoverageTest {
   public void everyCoveringKeyExists() {
     assertEquals(List.of(), COVERAGE.findUnknownCoveringKeys());
   }
+
+  /** Every settings class filling a section of the reader's files is made from them through its class */
+  @Test
+  public void everySettingsClassFillingASectionHasCreateFromYaml() {
+    assertEquals(List.of(), COVERAGE.findSettingsClassesWithoutCreateFromYaml(OsmReaderSettingsSchema.SCHEMA));
+  }
 }

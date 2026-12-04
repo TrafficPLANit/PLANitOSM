@@ -5,14 +5,19 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.logging.Logger;
 
+import org.goplanit.osm.converter.settings.OsmReaderSettingsSchema;
 import org.goplanit.utils.exceptions.ExceptionUtils;
+import org.goplanit.utils.exceptions.ProblemsRunTimeException;
 import org.goplanit.utils.locale.CountryNames;
 import org.goplanit.utils.misc.LoggingUtils;
 import org.goplanit.utils.misc.Pair;
+import org.goplanit.utils.settings.SettingsSource;
+import org.goplanit.utils.settings.SettingsYamlLoader;
 import org.goplanit.utils.settings.UserOverride;
 import org.goplanit.utils.settings.annotations.CoveredBySettingsKey;
 import org.goplanit.utils.settings.annotations.SettingsKeyLevel;
 import org.goplanit.utils.settings.annotations.SettingsSection;
+import org.goplanit.utils.settings.annotations.SettingsTopLevelValue;
 
 import de.topobyte.osm4j.core.model.iface.EntityType;
 import org.goplanit.utils.misc.Triple;
@@ -41,16 +46,39 @@ public class OsmPublicTransportReaderSettings extends OsmPublicTransportReaderYa
    */
   public static final double DEFAULT_CLOSEST_EDGE_SEARCH_BUFFER_DISTANCE_M = 8;
     
+  /**
+   * Public transport reader settings made from settings files, such as
+   * <pre>
+   * planitOsmConverterSettings: 1
+   * country: Australia
+   * inputSource: sydney.osm.pbf
+   * publicTransport:
+   *   removeDanglingZones: false
+   * </pre>
+   * <p>
+   * The sources apply in order, a later one winning for a replacing key.
+   * </p>
+   *
+   * @param sources in the order they apply
+   * @return the settings
+   * @throws ProblemsRunTimeException holding every problem found in the sources
+   */
+  public static OsmPublicTransportReaderSettings createFromYaml(List<SettingsSource> sources) {
+    return new SettingsYamlLoader(OsmReaderSettingsSchema.SCHEMA, sources)
+        .create(OsmPublicTransportReaderSettings.class);
+  }
+
   /** Constructor using default (Global) locale
   */
   public OsmPublicTransportReaderSettings() {
     this((URL) null, CountryNames.GLOBAL);
   }   
   
-  /** Constructor with user defined source locale 
+  /** Constructor with user defined source locale, the one settings made from a file of their own are made with
    * @param countryName to base source locale on
    */
-  public OsmPublicTransportReaderSettings(String countryName) {
+  public OsmPublicTransportReaderSettings(
+      @SettingsTopLevelValue(key = COUNTRY_KEY, description = COUNTRY_DESCRIPTION) String countryName) {
     this((URL) null, countryName);
   }
 

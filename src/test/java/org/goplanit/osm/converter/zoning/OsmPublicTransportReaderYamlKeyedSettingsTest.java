@@ -12,7 +12,7 @@ import java.util.TreeSet;
 import org.goplanit.osm.converter.settings.OsmSettingsTestUtils;
 import org.goplanit.utils.settings.UserOverride;
 import org.goplanit.utils.settings.problem.SettingsProblemKind;
-import org.goplanit.utils.test.SettingsFileAssertionUtils;
+import org.goplanit.utils.test.SettingsYamlAssertionUtils;
 import org.junit.jupiter.api.Test;
 
 import de.topobyte.osm4j.core.model.iface.EntityType;
@@ -47,8 +47,7 @@ public class OsmPublicTransportReaderYamlKeyedSettingsTest {
    * @return the settings
    */
   private static OsmPublicTransportReaderSettings fromPublicTransportSection(String publicTransportSection) {
-    return OsmSettingsTestUtils.intermodalSettingsOf("publicTransport:\n" + publicTransportSection)
-        .getPublicTransportSettings();
+    return OsmSettingsTestUtils.publicTransportSettingsOf("publicTransport:\n" + publicTransportSection);
   }
 
   /**
@@ -57,7 +56,7 @@ public class OsmPublicTransportReaderYamlKeyedSettingsTest {
    * @param publicTransportSection the lines of the public transport section, each indented by two spaces
    */
   private static void assertOneValueRefused(String publicTransportSection) {
-    SettingsFileAssertionUtils.assertThrowsOneSettingsProblem(SettingsProblemKind.VALUE_REFUSED,
+    SettingsYamlAssertionUtils.assertThrowsOneSettingsProblem(SettingsProblemKind.VALUE_REFUSED,
         () -> fromPublicTransportSection(publicTransportSection));
   }
 

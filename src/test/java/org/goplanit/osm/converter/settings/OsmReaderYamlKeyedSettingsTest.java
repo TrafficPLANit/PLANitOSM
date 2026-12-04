@@ -12,11 +12,13 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.goplanit.osm.converter.OsmBoundary;
+import org.goplanit.osm.converter.intermodal.OsmIntermodalReaderSettings;
 import org.goplanit.osm.tags.OsmBoundaryTags;
 import org.goplanit.utils.geo.PlanitJtsUtils;
+import org.goplanit.utils.misc.FileUtils;
 import org.goplanit.utils.settings.SettingsSource;
 import org.goplanit.utils.settings.problem.SettingsProblemKind;
-import org.goplanit.utils.test.SettingsFileAssertionUtils;
+import org.goplanit.utils.test.SettingsYamlAssertionUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.locationtech.jts.geom.Envelope;
@@ -26,8 +28,8 @@ import org.locationtech.jts.geom.Envelope;
  * area in each of its three forms, the input source and whether OSM tags are kept, each given once and applied to the
  * settings of every reader, and the values the bounding area refuses.
  * <p>
- * A key at the top level applies to the network and the public transport settings alike, so the intermodal reader takes
- * one value for both
+ * A key at the top level applies to the network and the public transport settings alike, so a file the intermodal file
+ * names for both gives the intermodal reader one value for both
  * </p>
  *
  * @author markr
@@ -44,7 +46,7 @@ public class OsmReaderYamlKeyedSettingsTest {
    * @param body the lines after the header
    */
   private static void assertThrowsOneSettingsProblem(SettingsProblemKind kind, String body) {
-    SettingsFileAssertionUtils.assertThrowsOneSettingsProblem(kind, () -> networkSettingsOf(body));
+    SettingsYamlAssertionUtils.assertThrowsOneSettingsProblem(kind, () -> networkSettingsOf(body));
   }
 
   /** folder for the test files */
@@ -77,12 +79,19 @@ public class OsmReaderYamlKeyedSettingsTest {
   }
 
   /**
-   * Given once at the top level, the bounding area applies to the network and the public transport settings of an
-   * intermodal reader alike, each holding its own copy
+   * Given once, at the top level of a file the intermodal file names for both readers, the bounding area applies to the
+   * network and the public transport settings alike, each holding its own copy
+   *
+   * @throws IOException when a settings file cannot be written
    */
   @Test
-  public void boundingAreaAppliesToNetworkAndPublicTransport() {
-    var settings = OsmSettingsTestUtils.intermodalSettingsOf("boundingArea:\n  " + SYDNEY_BOX + "\n");
+  public void boundingAreaAppliesToNetworkAndPublicTransport() throws IOException {
+    Files.writeString(tempDir.resolve("input.yaml"),
+        "planitOsmConverterSettings: 1\nboundingArea:\n  " + SYDNEY_BOX + "\n");
+    var file = Files.writeString(tempDir.resolve("intermodal.yaml"),
+        "planitOsmConverterSettings: 1\nintermodal:\n  network: input.yaml\n  publicTransport: input.yaml\n");
+    var settings =
+        OsmIntermodalReaderSettings.createFromYaml(List.of(SettingsSource.ofFile(file)));
 
     var networkArea = settings.getNetworkSettings().getBoundingArea();
     var publicTransportArea = settings.getPublicTransportSettings().getBoundingArea();
@@ -141,10 +150,12 @@ public class OsmReaderYamlKeyedSettingsTest {
   @Test
   public void inputSourceReadsBackRelativeToTheFile() throws IOException {
     var file = tempDir.resolve("settings/sydney.yaml");
-    Files.createDirectories(file.getParent());
-    Files.writeString(file, "planitOsmConverterSettings: 1\ninputSource: data/sydney.osm.pbf\n");
+    FileUtils.writeStringCreatingParentDirectories(file.resolveSibling("input.yaml"),
+        "planitOsmConverterSettings: 1\ninputSource: data/sydney.osm.pbf\n");
+    Files.writeString(file,
+        "planitOsmConverterSettings: 1\nintermodal:\n  network: input.yaml\n  publicTransport: input.yaml\n");
     var settings =
-        OsmReaderSettingsFactory.createIntermodalReaderSettingsFromYaml(List.of(SettingsSource.ofFile(file)));
+        OsmIntermodalReaderSettings.createFromYaml(List.of(SettingsSource.ofFile(file)));
 
     var expected = tempDir.resolve("settings/data/sydney.osm.pbf").normalize().toUri().toURL();
     assertEquals(expected, settings.getNetworkSettings().getInputSource());

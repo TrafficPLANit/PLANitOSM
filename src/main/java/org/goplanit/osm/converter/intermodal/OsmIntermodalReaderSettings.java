@@ -7,24 +7,57 @@ import org.goplanit.osm.converter.settings.OsmReaderSettingsSchema;
 import org.goplanit.osm.converter.settings.OsmReaderYamlKeyedSettings;
 import org.goplanit.osm.converter.zoning.OsmPublicTransportReaderSettings;
 import org.goplanit.utils.exceptions.PlanItRunTimeException;
+import org.goplanit.utils.exceptions.ProblemsRunTimeException;
 import org.goplanit.utils.locale.CountryNames;
 import org.goplanit.utils.misc.LoggingUtils;
 import org.goplanit.utils.misc.UrlUtils;
 import org.goplanit.utils.settings.SettingsSchema;
+import org.goplanit.utils.settings.SettingsSource;
+import org.goplanit.utils.settings.SettingsYamlLoader;
 import org.goplanit.utils.settings.YamlWriteSettingsSupport;
 import org.goplanit.utils.settings.annotations.CoveredBySettingsKey;
+import org.goplanit.utils.settings.annotations.NestedSettingsKey;
+import org.goplanit.utils.settings.annotations.SettingsHeader;
+import org.goplanit.utils.settings.annotations.SettingsKeyLevel;
+import org.goplanit.utils.settings.annotations.SettingsRead;
+import org.goplanit.utils.settings.annotations.SettingsSection;
 import org.goplanit.utils.settings.annotations.SettingsTopLevelValue;
 
 import java.net.URL;
+import java.util.List;
 import java.util.logging.Logger;
 
 /**
  * Capture all the user configurable settings regarding the OSM intermodal reader, which in turn has a network
  * and zoning reader. Hence, these settings provide access to OSM network and zoning reader settings
- * 
+ * <p>
+ * Their settings file gives, at its top level, the country, which these settings and both readers' are made for, and
+ * the keys both readers share, such as the input source, applied to both, and in its section {@code intermodal} each
+ * reader's own settings: a settings file, the keys of its section, or a list of both stacked in order, such as
+ * </p>
+ * <pre>
+ * planitOsmConverterSettings: 1
+ * country: Australia
+ * inputSource: sydney.osm.pbf
+ * intermodal:
+ *   network:
+ *     - highway: {types: [primary, secondary]}
+ *     - fidelity.yaml
+ *   publicTransport:
+ *     active: true
+ * </pre>
+ * <p>
+ * A named file is applied as it would be on its own. The input source given once at the top level keeps both readers
+ * reading the same OSM file, as the intermodal reader needs.
+ * </p>
+ *
  * @author markr
  *
  */
+@SettingsHeader(key = "planitOsmConverterSettings", version = 1)
+@SettingsSection(key = "intermodal", level = SettingsKeyLevel.STANDARD,
+    description = "The settings of the network and public transport readers, each a settings file relative to this "
+        + "file, its keys, or a list of both")
 public class OsmIntermodalReaderSettings implements ConverterReaderSettings, YamlWriteSettingsSupport {
   
   /** logger to use */
@@ -41,6 +74,29 @@ public class OsmIntermodalReaderSettings implements ConverterReaderSettings, Yam
   
   /** the zoning PT settings to use */
   protected final OsmPublicTransportReaderSettings zoningPtSettings;
+
+  /**
+   * Intermodal reader settings made from settings files, such as
+   * <pre>
+   * planitOsmConverterSettings: 1
+   * country: Australia
+   * inputSource: sydney.osm.pbf
+   * intermodal:
+   *   network: osm_network.yaml
+   *   publicTransport:
+   *     removeDanglingZones: false
+   * </pre>
+   * <p>
+   * The sources apply in order, a later one winning for a replacing key.
+   * </p>
+   *
+   * @param sources in the order they apply
+   * @return the settings
+   * @throws ProblemsRunTimeException holding every problem found in the sources
+   */
+  public static OsmIntermodalReaderSettings createFromYaml(List<SettingsSource> sources) {
+    return new SettingsYamlLoader(OsmReaderSettingsSchema.SCHEMA, sources).create(OsmIntermodalReaderSettings.class);
+  }
 
   /**
    * Constructor without a country, so the defaults are the global ones
@@ -122,8 +178,7 @@ public class OsmIntermodalReaderSettings implements ConverterReaderSettings, Yam
   /**
    * {@inheritDoc}
    *
-   * @return the schema of every OSM reader settings source, whose network and public transport sections these settings
-   *     hold
+   * @return the schema of every OSM reader settings source, whose section {@code intermodal} these settings fill
    */
   @Override
   public SettingsSchema getSettingsSchema() {
@@ -132,21 +187,38 @@ public class OsmIntermodalReaderSettings implements ConverterReaderSettings, Yam
 
   // GETTERS/SETTERS
   
-  /** Provide access to the network reader settings
-   * 
+  /** Provide access to the network reader settings, filled from the files the key {@code network} names
+   *
    * @return network reader settings
    */
+  @NestedSettingsKey(key = "network", level = SettingsKeyLevel.STANDARD,
+      description = "The settings of the network reader: a settings file relative to this file, "
+          + "its keys, or a list of both")
   public OsmNetworkReaderSettings getNetworkSettings() {
     return networkSettings;
   }
-  
-  /** Provide access to the zoning (pt)  reader settings
-   * 
+
+  /** Provide access to the zoning (pt) reader settings, filled from the files the key {@code publicTransport} names
+   *
    * @return zoning reader pt settings
    */
+  @NestedSettingsKey(key = "publicTransport", level = SettingsKeyLevel.STANDARD,
+      description = "The settings of the public transport reader: a settings file relative to this file, "
+          + "its keys, or a list of both")
   public OsmPublicTransportReaderSettings getPublicTransportSettings() {
     return zoningPtSettings;
-  }  
+  }
+
+  /**
+   * The country these settings are made for, which their network settings hold, written at the top level of the
+   * intermodal file
+   *
+   * @return the country name
+   */
+  @SettingsRead(key = OsmReaderYamlKeyedSettings.COUNTRY_KEY)
+  public String getCountryName() {
+    return networkSettings.getCountryName();
+  }
   
   /** Set the inputSource  to use including for both the network and public transport settings
    * (both should use the same source)

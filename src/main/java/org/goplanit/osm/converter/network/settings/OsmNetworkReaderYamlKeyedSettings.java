@@ -1,7 +1,5 @@
 package org.goplanit.osm.converter.network.settings;
 
-import static org.goplanit.converter.utils.ProjectedBoundingAreaHelper.DEFAULT_MAX_FERRY_DISTANCE_OUTSIDE_BOUNDING_AREA_M;
-
 import java.net.URL;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -11,6 +9,7 @@ import java.util.TreeMap;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
+import org.goplanit.converter.utils.ProjectedBoundingAreaHelper;
 import org.goplanit.osm.converter.network.settings.override.OsmWayLaneOverride;
 import org.goplanit.osm.converter.settings.OsmReaderSettings;
 import org.goplanit.osm.defaults.OsmLaneDefaults;
@@ -114,7 +113,8 @@ public abstract class OsmNetworkReaderYamlKeyedSettings extends OsmReaderSetting
   /** Ferry route OSM ways within this distance outside the bounding polygon are still included. Water bodies are often
    * not part of a zoning system, so the ferries connecting to it would otherwise be left out, which is generally
    * unwanted. */
-  private double maximumDistanceFerryOutsideBoundingPolygonMeters = DEFAULT_MAX_FERRY_DISTANCE_OUTSIDE_BOUNDING_AREA_M;
+  private double maximumDistanceFerryOutsideBoundingPolygonMeters =
+      ProjectedBoundingAreaHelper.DEFAULT_MAX_FERRY_DISTANCE_OUTSIDE_BOUNDING_AREA_M;
 
   /**
    * Make the highway, railway and waterway settings on the speed limit and mode access defaults of the country, as
@@ -203,7 +203,7 @@ public abstract class OsmNetworkReaderYamlKeyedSettings extends OsmReaderSetting
    * which is banned, loses the mode just as a way behind a one way road does, and the restrictions stay as banned
    * turns. The network that keeps the mode is then routable for it with every turn restriction in place.
    * </p> */
-  public static Connectivity DEFAULT_DANGLING_SUBNETWORK_CONNECTIVITY = Connectivity.STRONG;
+  public static final Connectivity DEFAULT_DANGLING_SUBNETWORK_CONNECTIVITY = Connectivity.STRONG;
 
   /**
    * Override the lanes of an OSM way in each direction along it, in place of what its tags or the defaults give, such
@@ -683,6 +683,7 @@ public abstract class OsmNetworkReaderYamlKeyedSettings extends OsmReaderSetting
     danglingSubnetworkConfigByMode.putAll(createDefaultDanglingSubnetworkConfig());
     this.consolidateLinkSegmentTypes = DEFAULT_CONSOLIDATE_LINK_SEGMENT_TYPES;
     this.alwaysKeepLargestSubnetwork = DEFAULT_ALWAYS_KEEP_LARGEST_SUBNETWORK;
-    this.maximumDistanceFerryOutsideBoundingPolygonMeters = DEFAULT_MAX_FERRY_DISTANCE_OUTSIDE_BOUNDING_AREA_M;
+    this.maximumDistanceFerryOutsideBoundingPolygonMeters =
+        ProjectedBoundingAreaHelper.DEFAULT_MAX_FERRY_DISTANCE_OUTSIDE_BOUNDING_AREA_M;
   }
 }

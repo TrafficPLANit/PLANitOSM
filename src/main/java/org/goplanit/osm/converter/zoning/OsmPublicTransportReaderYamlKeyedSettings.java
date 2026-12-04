@@ -120,13 +120,13 @@ public abstract class OsmPublicTransportReaderYamlKeyedSettings extends OsmReade
    * default search radius in meters for mapping stops/platforms to stop positions on the networks when they
    * have no explicit reference
    */
-  public static double DEFAULT_SEARCH_RADIUS_PLATFORM2STOP_M = 25;
+  public static final double DEFAULT_SEARCH_RADIUS_PLATFORM2STOP_M = 25;
 
   /**
    * default search radius in meters for mapping stations to platforms on the networks when they have no
    * explicit reference
    */
-  public static double DEFAULT_SEARCH_RADIUS_STATION2PLATFORM_M = 35;
+  public static final double DEFAULT_SEARCH_RADIUS_STATION2PLATFORM_M = 35;
 
   /**
    * Default search radius in meters when trying to find parallel lines (tracks) for stand-alone stations

@@ -2,9 +2,11 @@ package org.goplanit.osm.converter.network.settings;
 
 import org.goplanit.osm.converter.settings.OsmReaderSettings;
 import org.goplanit.osm.converter.network.settings.override.OsmWayLaneOverride;
+import org.goplanit.osm.converter.settings.OsmReaderSettingsSchema;
 import org.goplanit.osm.defaults.*;
 import org.goplanit.osm.tags.OsmAccessTags;
 import org.goplanit.osm.util.OsmTagUtils;
+import org.goplanit.utils.exceptions.ProblemsRunTimeException;
 import org.goplanit.utils.geo.PlanitJtsCrsUtils;
 import org.goplanit.utils.graph.directed.Connectivity;
 import org.goplanit.utils.locale.CountryNames;
@@ -13,6 +15,8 @@ import org.goplanit.utils.misc.CollectionUtils;
 import org.goplanit.utils.misc.LoggingUtils;
 import org.goplanit.utils.misc.UrlUtils;
 import org.goplanit.utils.mode.PredefinedModeType;
+import org.goplanit.utils.settings.SettingsSource;
+import org.goplanit.utils.settings.SettingsYamlLoader;
 import org.goplanit.utils.settings.UserOverride;
 import org.goplanit.utils.settings.annotations.CoveredBySettingsKey;
 import org.goplanit.utils.settings.annotations.NoSettingsKey;
@@ -119,7 +123,29 @@ public class OsmNetworkReaderSettings extends OsmNetworkReaderYamlKeyedSettings 
   protected CoordinateReferenceSystem sourceCRS = PlanitJtsCrsUtils.DEFAULT_GEOGRAPHIC_CRS;
 
   /** the default crs is set to {@code  PlanitJtsUtils.DEFAULT_GEOGRAPHIC_CRS} */
-  public static CoordinateReferenceSystem DEFAULT_SOURCE_CRS = PlanitJtsCrsUtils.DEFAULT_GEOGRAPHIC_CRS;
+  public static final CoordinateReferenceSystem DEFAULT_SOURCE_CRS = PlanitJtsCrsUtils.DEFAULT_GEOGRAPHIC_CRS;
+
+  /**
+   * Network reader settings made from settings files, such as
+   * <pre>
+   * planitOsmConverterSettings: 1
+   * country: Australia
+   * inputSource: sydney.osm.pbf
+   * network:
+   *   highway:
+   *     types: [motorway, primary, secondary]
+   * </pre>
+   * <p>
+   * The sources apply in order, a later one winning for a replacing key.
+   * </p>
+   *
+   * @param sources in the order they apply
+   * @return the settings
+   * @throws ProblemsRunTimeException holding every problem found in the sources
+   */
+  public static OsmNetworkReaderSettings createFromYaml(List<SettingsSource> sources) {
+    return new SettingsYamlLoader(OsmReaderSettingsSchema.SCHEMA, sources).create(OsmNetworkReaderSettings.class);
+  }
 
   /**
    * Default constructor. Here no specific locale is provided, meaning that all defaults will use global settings.

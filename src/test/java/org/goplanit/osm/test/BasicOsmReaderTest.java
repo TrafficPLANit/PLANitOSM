@@ -60,7 +60,8 @@ public class BasicOsmReaderTest {
   private static final String EXAMPLE_REMOTE_URL =
       "https://api.openstreetmap.org/api/0.6/map?bbox=13.465661,52.504055,13.469817,52.506204";
 
-  /** configure for parsing road and pt infrastructure networks (activate rail and disable walk and cycle infrastructure)
+  /** configure for parsing road and pt infrastructure networks (activate rail and disable walk and cycle
+   * infrastructure)
    *
    * @param osmReader to configure
    */
@@ -129,8 +130,8 @@ public class BasicOsmReaderTest {
       MacroscopicNetwork network = osmReader.read();
       assertNotNull(network);
 
-      // when input source is updated this will fail, mainly meant to serve as check to flag a change when any changes are made to how OSM data is parsed and make sure the changes
-      // are deemed correct
+      // when input source is updated this will fail, mainly meant to serve as check to flag a change when any changes
+      // are made to how OSM data is parsed and make sure the changes are deemed correct
       assertEquals(1, network.getTransportLayers().size());
       /* car access is withdrawn on 16 segments without removing anything, since every link involved is still open to
        * another mode. What is removed are the ways carrying a denying access value, which lose their modes in both
@@ -143,7 +144,8 @@ public class BasicOsmReaderTest {
               Edge::hasInputProperty) : "OSM tags not retained on all links";
 
       //todo flesh out this assert as not all nodes will have tags...
-      //assert network.getTransportLayers().getFirst().getNodes().stream().allMatch(Vertex::hasInputProperty) : "OSM tags not retained on all nodes";
+      //assert network.getTransportLayers().getFirst().getNodes().stream().allMatch(Vertex::hasInputProperty) :
+      //    "OSM tags not retained on all nodes";
 
     }catch(Exception e) {
       LOGGER.severe(e.getMessage());      
@@ -153,7 +155,8 @@ public class BasicOsmReaderTest {
   }
 
   /**
-   * test *.osm format parsing on small network collecting both road, rail AND stops, platforms, stations, e.g. inter-modal support
+   * test *.osm format parsing on small network collecting both road, rail AND stops, platforms, stations, e.g.
+   * inter-modal support
    */
   @Test
   public void osmReaderRoadAndPtTest() {
@@ -163,7 +166,8 @@ public class BasicOsmReaderTest {
       osmReader.getSettings().getNetworkSettings().setConsolidateLinkSegmentTypes(true);
 
       OsmNetworkSettingsTestCaseUtils.sydney2023MinimiseVerifiedWarnings(osmReader.getSettings().getNetworkSettings());
-      OsmPtSettingsTestCaseUtils.sydney2023MinimiseVerifiedWarnings(osmReader.getSettings().getPublicTransportSettings());
+      OsmPtSettingsTestCaseUtils.sydney2023MinimiseVerifiedWarnings(
+          osmReader.getSettings().getPublicTransportSettings());
       /* weak connectivity on purpose, see the note in #osmReaderRoadInfrastructureTest */
       osmReader.getSettings().getNetworkSettings().activateRemoveDanglingSubnetworks(
           PredefinedModeType.CAR, 20, Integer.MAX_VALUE, Connectivity.WEAK);
@@ -180,8 +184,8 @@ public class BasicOsmReaderTest {
       assertTrue(zoning.getOdZones().isEmpty());
       assertFalse(zoning.getTransferZones().isEmpty());
 
-      // when input source is updated this will fail, mainly meant to serve as check to flag a change when any changes are made to how OSM data is parsed and make sure the changes
-      // are deemed correct
+      // when input source is updated this will fail, mainly meant to serve as check to flag a change when any changes
+      // are made to how OSM data is parsed and make sure the changes are deemed correct
       assertEquals(1, network.getTransportLayers().size());
 
       /* car access is withdrawn on 24 segments without removing anything, since each link involved remains open to
@@ -333,12 +337,12 @@ public class BasicOsmReaderTest {
     networkSettings.getIntersectionSettings().setConsolidateIntersections(true);
     networkSettings.getIntersectionSettings().setComputeGreenRatiosAndSaturationFlowFactors(true);
     var settingsBefore = tempDir.resolve("settings_before.yaml");
-    osmReader.getSettings().writeSettingsFile(settingsBefore, SettingsFileContentType.ALL_KEYS, true);
+    osmReader.getSettings().writeToYamlFile(settingsBefore, SettingsFileContentType.ALL_KEYS, true);
 
     assertNotNull(osmReader.read());
 
     var settingsAfter = tempDir.resolve("settings_after.yaml");
-    osmReader.getSettings().writeSettingsFile(settingsAfter, SettingsFileContentType.ALL_KEYS, true);
+    osmReader.getSettings().writeToYamlFile(settingsAfter, SettingsFileContentType.ALL_KEYS, true);
     assertEquals(Files.readAllLines(settingsBefore), Files.readAllLines(settingsAfter));
   }
 
