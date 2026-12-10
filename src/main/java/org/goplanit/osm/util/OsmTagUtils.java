@@ -4,10 +4,10 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 import org.goplanit.osm.tags.OsmTags;
 import org.goplanit.utils.misc.CharacterUtils;
-import org.goplanit.utils.misc.StringUtils;
 
 /**
  * Class with some general convenience methods for dealing with OSM tags 
@@ -19,6 +19,13 @@ public class OsmTagUtils {
 
   /** logegr to use */
   private static final Logger LOGGER = Logger.getLogger(OsmTagUtils.class.getCanonicalName());
+
+  /**
+   * What separates the values of a ref tag: a run of anything but letters, digits and dots, such as {@code ;} in
+   * {@code 1;2} or {@code  & } in {@code 1 & 2}. A dot is kept, so a ref such as {@code ID.942} stays one value rather
+   * than giving every ref of that form the value {@code ID}
+   */
+  private static final Pattern REF_VALUE_SEPARATOR = Pattern.compile("[^a-zA-Z0-9.]+");
 
   /** utilities, not to be instantiated */
   private OsmTagUtils(){}
@@ -125,7 +132,8 @@ public class OsmTagUtils {
   /** Verify if any of the passed in keys matches and of the passed in values in the tags provided
    * 
    * @param tags to check existence from
-   * @param regEx filter each value tag in tags by applying this regular expressions and replace matches with "", can be used to strip whitespaces or unwanted characters that cause a mistmach
+   * @param regEx filter each value tag in tags by applying this regular expressions and replace matches with "", can
+   *              be used to strip whitespaces or unwanted characters that cause a mistmach
    * @param keyTags to check 
    * @param valueTags to check
    * @return true when match is present, false otherwise
@@ -185,7 +193,9 @@ public class OsmTagUtils {
    * <li>loc_ref</li>
    * <li>local_ref</li>
    * </ul>
-   * 
+   * Each tag's value is split into values at {@link #REF_VALUE_SEPARATOR}, so {@code 1;2} gives 1 and 2, and
+   * {@code ID.942} stays one value
+   *
    * @param tags to verify
    * @return found values, empty if present
    */
@@ -195,7 +205,9 @@ public class OsmTagUtils {
     Consumer<String> addToRefsForTag =
         (osmRefTag) -> {
           if(tags.containsKey(osmRefTag)) {
-            refs.addAll(Arrays.asList(StringUtils.splitByAnythingExceptAlphaNumeric(tags.get(osmRefTag))));
+            Arrays.stream(REF_VALUE_SEPARATOR.split(tags.get(osmRefTag)))
+                .filter(value -> !value.isEmpty())
+                .forEach(refs::add);
           }
         };
 

@@ -2,12 +2,15 @@ package org.goplanit.osm.converter.zoning.handler;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 import de.topobyte.osm4j.core.model.iface.*;
 import org.goplanit.converter.zoning.TransferZoningInjectAccessEgressExecutor;
+import org.goplanit.converter.zoning.VehicleStopConnectoidLocationOnLinkSegment;
 import org.goplanit.converter.zoning.ZoningConverterUtils;
 import org.goplanit.osm.converter.network.data.OsmNetworkReaderLayerData;
 import org.goplanit.osm.converter.network.data.OsmNetworkToZoningReaderData;
@@ -30,8 +33,12 @@ import org.goplanit.utils.mode.*;
 import org.goplanit.utils.network.layer.MacroscopicNetworkLayer;
 import org.goplanit.utils.network.layer.macroscopic.MacroscopicLink;
 import org.goplanit.utils.network.layer.macroscopic.MacroscopicLinkSegment;
+import org.goplanit.utils.network.layer.physical.LinkSegment;
+import org.goplanit.utils.network.layer.physical.LinkSegmentUtils;
 import org.goplanit.utils.network.layer.physical.Node;
 import org.goplanit.utils.zoning.*;
+import org.goplanit.utils.zoning.connectoid.ConnectoidUtils;
+import org.goplanit.utils.zoning.connectoid.TransferConnectoid;
 import org.goplanit.utils.zoning.connectoid.ZoneConnectoidType;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
@@ -84,8 +91,8 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
     Integer maxMatches = null;
     if(OsmRailModeTags.isRailModeTag(osmStationMode)) {
       /* rail based station -> match to nearby train tracks 
-       * assumptions: small station would at most have two tracks with platforms and station might be a bit further away 
-       * from tracks than a regular bus stop pole, so cast wider net */
+       * assumptions: small station would at most have two tracks with platforms and station might be a bit further
+       * away from tracks than a regular bus stop pole, so cast wider net */
       searchDistance = settings.getStationToWaitingAreaSearchRadiusMeters();
       maxMatches = 2;
     }else if(OsmRoadModeTags.isRoadModeTag(osmStationMode)) {
@@ -147,13 +154,375 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
     var accessModeType = getNetworkToZoningData().getNetworkSettings().getMappedPlanitModeType(osmAccessMode);
     var accessMode = getReferenceNetwork().getModes().get(accessModeType);
 
-    var connectoidHelper = getTransferConnectoidHelper();
     return ZoningConverterUtils.findMostAppropriateVehicleStopConnectoidLinkByDistanceToConnectoidLocation(
-        connectoidHelper.findAccessLinkSegmentsForWaitingAreaOnLinks(transferZone, eligibleLinks, accessMode),
+        getTransferConnectoidHelper().findAccessLinkSegmentsForWaitingAreaOnLinks(
+            transferZone, eligibleLinks, accessMode),
         List.of(accessMode),
-        (accessLinkSegment, mode) -> connectoidHelper.findVehicleStopConnectoidLocationOnLinkSegment(
-            transferZone, accessLinkSegment, mode, getSettings().getStopToWaitingAreaSearchRadiusMeters()),
+        findVehicleStopConnectoidLocationOnLinkSegmentFor(transferZone),
         OsmPublicTransportReaderSettings.DEFAULT_CLOSEST_EDGE_SEARCH_BUFFER_DISTANCE_M);
+  }
+
+  /**
+   * Where a waiting area's stop would go on an access link segment, as the rule that places a stop judges a link, see
+   * {@link OsmTransferConnectoidHelper#findVehicleStopConnectoidLocationOnLinkSegment}, within the stop to waiting
+   * area search radius
+   *
+   * @param transferZone of the waiting area
+   * @return the connectoid location on an access link segment for an access mode, null when it has none
+   */
+  private BiFunction<MacroscopicLinkSegment, Mode, VehicleStopConnectoidLocationOnLinkSegment>
+      findVehicleStopConnectoidLocationOnLinkSegmentFor(TransferZone transferZone) {
+    var connectoidHelper = getTransferConnectoidHelper();
+    return (accessLinkSegment, mode) -> connectoidHelper.findVehicleStopConnectoidLocationOnLinkSegment(
+        transferZone, accessLinkSegment, mode, getSettings().getStopToWaitingAreaSearchRadiusMeters());
+  }
+
+  /**
+   * The links a waiting area's stop may go on for an access mode: within the stop to waiting area search radius of the
+   * waiting area, compatible with the mode, and, when asked, on its vertical plane when it has a known layer, see
+   * {@link #findModeBBoxVerticalLayerIdxCompatibleLinksForTransferZone}
+   *
+   * @param transferZone of the waiting area
+   * @param osmEntityId the OSM id of the waiting area
+   * @param osmAccessMode the access mode
+   * @param onVerticalLayerOfWaitingAreaOnly when true only links on the waiting area's vertical layer, when false any
+   * @return the links, of every layer, null when there are none
+   */
+  private Collection<MacroscopicLink> findEligibleLinksForWaitingArea(
+      TransferZone transferZone, long osmEntityId, String osmAccessMode, boolean onVerticalLayerOfWaitingAreaOnly) {
+    Envelope searchBoundingBox = getGeoUtils().createBoundingBox(
+        transferZone.getEnvelope(), getSettings().getStopToWaitingAreaSearchRadiusMeters());
+    var linksByLayer = onVerticalLayerOfWaitingAreaOnly ?
+        findModeBBoxVerticalLayerIdxCompatibleLinksForTransferZone(
+            transferZone, osmEntityId, osmAccessMode, searchBoundingBox) :
+        findModeBBoxCompatibleLinksForTransferZone(osmAccessMode, searchBoundingBox);
+    if(linksByLayer == null || linksByLayer.isEmpty()) {
+      return null;
+    }
+    return linksByLayer.size() == 1 ?
+        linksByLayer.values().iterator().next() :
+        linksByLayer.values().stream().flatMap(Collection::stream).collect(Collectors.toList());
+  }
+
+  /**
+   * Verify whether the user mapped a platform's stop location: nominated the OSM way its stop is on, or attached a stop
+   * location of one of its connectoids to a waiting area. Such a platform is left as the user mapped it
+   *
+   * @param transferZone of the platform
+   * @param connectoids of the platform
+   * @return true when the user mapped it, false otherwise
+   */
+  private boolean isMappedByUser(TransferZone transferZone, Collection<TransferConnectoid> connectoids) {
+    EntityType osmEntityType = PlanitTransferZoneUtils.transferZoneGeometryToOsmEntityType(transferZone.getGeometry());
+    long osmEntityId = PlanitOsmUtils.parseOsmId(transferZone);
+    return getSettings().hasWaitingAreaNominatedOsmWayForStopLocation(osmEntityId, osmEntityType) ||
+        connectoids.stream().map(TransferConnectoid::getReferenceVertex).anyMatch(node -> node.hasExternalId() &&
+            getSettings().isOverwriteWaitingAreaOfStopLocation(PlanitOsmUtils.parseOsmId(node)));
+  }
+
+  /**
+   * The public transport modes registered on a transfer zone that map to a PLANit mode meeting the given condition
+   *
+   * @param transferZone to collect them for
+   * @param modeCondition the PLANit modes to keep
+   * @return each OSM mode with the PLANit mode it maps to, in OSM mode order, empty when it has none
+   */
+  private SortedMap<String, Mode> findPublicTransportModesOf(TransferZone transferZone, Predicate<Mode> modeCondition) {
+    var modes = new TreeMap<String, Mode>();
+    var osmModes = OsmModeUtils.extractPublicTransportModesFrom(
+        PlanitTransferZoneUtils.getRegisteredOsmModesForTransferZone(transferZone));
+    if(CollectionUtils.nullOrEmpty(osmModes)) {
+      return modes;
+    }
+    for(String osmMode : osmModes) {
+      var modeType = getNetworkToZoningData().getNetworkSettings().getMappedPlanitModeType(osmMode);
+      var mode = modeType != null ? getReferenceNetwork().getModes().get(modeType) : null;
+      if(mode != null && modeCondition.test(mode)) {
+        modes.put(osmMode, mode);
+      }
+    }
+    return modes;
+  }
+
+  /**
+   * Connect a platform connected in one direction only in the other direction through the vehicle stop connectoids of
+   * other platforms of its stop area. For each given mode it is connected in one direction only for, see
+   * {@link ZoningConverterUtils#findDirectionsIfConnectedOneWayOnly}, it gains the connectoids of the given platforms
+   * that allow the mode and lie within the stop to waiting area search radius of it, as a stop location the reader
+   * would match to it, with their access link segments that run the other way at the connectoid, see
+   * {@link LinkSegmentUtils#isRunningOppositeToAll}. The radius keeps a large stop area of several stops from
+   * connecting one stop's platform to another's track. No connectoid is added, the existing ones serving more
+   * platforms. A platform the user mapped is left as mapped
+   * <p>
+   * Why: where its refs do not tell the platforms apart, a stop matched to this platform on its platform name may
+   * belong to another, and on one-way track a stop on the other direction's platform makes services pass it, reverse
+   * and come back. With the others' connectoids of the other direction it reaches both tracks, and the path between
+   * stops takes the track the service runs on. For example, of two platforms side by side, one tagged ref=1, the
+   * other local_ref=1, both carry platform name 1, and each gains the other's stop position.
+   * </p>
+   *
+   * @param platform to connect
+   * @param modes to connect it for
+   * @param others platforms of its stop area whose connectoids it may gain
+   * @param stopArea the platforms belong to
+   * @param reason why the others are taken, for the log
+   */
+  private void connectPlatformInOtherDirectionThroughOtherPlatforms(
+      TransferZone platform,
+      Collection<Mode> modes,
+      Collection<TransferZone> others,
+      TransferZoneGroup stopArea,
+      String reason) {
+    var connectoidData = getZoningReaderData().getPlanitConverterData().getConnectoidData();
+    var connectoids = connectoidData.getConnectoidsByTransferZone(platform);
+    if(connectoids == null || connectoids.isEmpty() || isMappedByUser(platform, connectoids)) {
+      return;
+    }
+    var gainedFrom = new TreeSet<String>();
+    for(var mode : modes) {
+      var connected = ConnectoidUtils.findAccessLinkSegmentsAllowing(
+          connectoids, platform, ZoneConnectoidType.PT_VEHICLE_STOP, mode);
+      var directions = ZoningConverterUtils.findDirectionsIfConnectedOneWayOnly(connected, mode, getGeoUtils());
+      if(directions == null) {
+        continue;
+      }
+      for(var other : others) {
+        var otherConnectoids = connectoidData.getConnectoidsByTransferZone(other);
+        if(other.equals(platform) || otherConnectoids == null) {
+          continue;
+        }
+        for(var connectoid : new ArrayList<>(otherConnectoids)) {
+          if(!connectoid.hasAccessZoneEntry(other, ZoneConnectoidType.PT_VEHICLE_STOP)) {
+            continue;
+          }
+          var entry = connectoid.getAsDirectedAccessZoneEntry(other, ZoneConnectoidType.PT_VEHICLE_STOP);
+          var location = connectoid.getReferenceVertex().getPosition().getCoordinate();
+          if(PlanitEntityGeoUtils.getDistanceToZone(location, platform, getGeoUtils()) >
+              getSettings().getStopToWaitingAreaSearchRadiusMeters()) {
+            continue;
+          }
+          List<LinkSegment> opposite = entry.getAccessLinkSegments().stream()
+              .map(LinkSegment.class::cast)
+              .filter(segment -> segment.isModeAllowed(mode) &&
+                  LinkSegmentUtils.isRunningOppositeToAll(segment, location, directions, getGeoUtils()))
+              .collect(Collectors.toList());
+          if(!entry.isModeAllowed(mode) || opposite.isEmpty()) {
+            continue;
+          }
+          getTransferConnectoidHelper().extractTransferConnectoidsForModeLinkSegments(connectoid.getExternalId(),
+              platform, mode, connectoid.getReferenceVertex(), opposite, ZoneConnectoidType.PT_VEHICLE_STOP, true,
+              false);
+          gainedFrom.add(other.getExternalId());
+        }
+      }
+    }
+    if(!gainedFrom.isEmpty()) {
+      getProfiler().incrementPlatformConnectedThroughOtherPlatformsCounter();
+      LOGGER.info(String.format("Platform %s of stop area %s connected in the other direction through the vehicle " +
+          "stop connectoids of platforms %s, as %s", platform.getExternalId(), stopArea.getExternalId(),
+          String.join(", ", gainedFrom), reason));
+    }
+  }
+
+  /**
+   * Warn of each stop area with inconsistent platform refs, a platform carrying more than one platform name of which
+   * another of its platforms carries one too, and connect its platforms in the other direction, for their modes
+   * meeting the given condition, through other platforms of the stop area where their refs do not say which platform a
+   * stop is at: a platform without a platform name through all the others, a platform carrying an inconsistent name
+   * through the others carrying it. A platform with clear refs keeps its connection, a stop matched to the wrong one
+   * needing an override. See {@link #connectPlatformInOtherDirectionThroughOtherPlatforms}. A name all its platforms
+   * carry alone, such as a stop's number, is not inconsistent
+   * <p>
+   * Why: a stop is matched to a platform on its platform name first, the names coming from the OSM refs, and else on
+   * where it is. Where a platform's refs disagree it carries another platform's number too, and where it has none
+   * nothing tells the platforms apart, so the match may take the wrong platform; on one-way track a stop on the other
+   * direction's platform makes services pass it, reverse and come back. For example, of two platforms side by side,
+   * one tagged ref=1, the other ref=2 and local_ref=1, the second carries both names, so a stop on platform 1 may be
+   * matched to it.
+   * </p>
+   *
+   * @param modeCondition the modes of the platforms to connect
+   */
+  private void connectPlatformsInOtherDirectionThroughOtherPlatforms(Predicate<Mode> modeCondition) {
+    for(var stopArea : getZoning().getTransferZoneGroups()) {
+      var platforms = new ArrayList<>(stopArea.getTransferZones());
+      var carriedFromOthers = new TreeMap<String, SortedSet<String>>();
+      for(var platform : platforms) {
+        var names = platform.getTransferZonePlatformNames();
+        if(names == null || new HashSet<>(names).size() < 2) {
+          continue;
+        }
+        var alsoOnOthers = names.stream()
+            .filter(name -> platforms.stream().anyMatch(other -> !other.equals(platform) &&
+                other.getTransferZonePlatformNames() != null && other.getTransferZonePlatformNames().contains(name)))
+            .collect(Collectors.toCollection(TreeSet::new));
+        if(!alsoOnOthers.isEmpty()) {
+          carriedFromOthers.put(platform.getExternalId(), alsoOnOthers);
+        }
+      }
+      var inconsistentNames = carriedFromOthers.values().stream()
+          .flatMap(Collection::stream)
+          .collect(Collectors.toCollection(TreeSet::new));
+      if(!inconsistentNames.isEmpty()) {
+        LOGGER.warning(String.format("Stop area %s (%s) has inconsistent platform refs (%s), a stop matched on its " +
+            "platform name may take another of its platforms", stopArea.getExternalId(), stopArea.getName(),
+            carriedFromOthers.entrySet().stream()
+                .map(entry -> "platform " + entry.getKey() + " carries " + String.join(", ", entry.getValue()) +
+                    ", also on another of its platforms")
+                .collect(Collectors.joining("; "))));
+      }
+      for(var platform : platforms) {
+        var modes = findPublicTransportModesOf(platform, modeCondition).values();
+        if(modes.isEmpty()) {
+          continue;
+        }
+        var names = platform.getTransferZonePlatformNames();
+        if(names == null || names.isEmpty()) {
+          connectPlatformInOtherDirectionThroughOtherPlatforms(
+              platform, modes, platforms, stopArea, "it has no platform ref");
+          continue;
+        }
+        var ownInconsistent = names.stream().filter(inconsistentNames::contains).collect(Collectors.toSet());
+        if(!ownInconsistent.isEmpty()) {
+          connectPlatformInOtherDirectionThroughOtherPlatforms(platform, modes, platforms.stream()
+              .filter(other -> other.getTransferZonePlatformNames() != null &&
+                  !Collections.disjoint(other.getTransferZonePlatformNames(), ownInconsistent))
+              .collect(Collectors.toList()), stopArea, "its platform refs are inconsistent with theirs");
+        }
+      }
+    }
+  }
+
+  /**
+   * Connect a platform connected in one direction only in the other direction too. For each given mode it is one for,
+   * with the directions it is connected in, see {@link ZoningConverterUtils#findDirectionsIfConnectedOneWayOnly}, the
+   * rule that places a stop looks for track running opposite near the platform, on any vertical layer, see
+   * {@link ZoningConverterUtils#findVehicleStopConnectoidLinkOppositeTo}, and a connectoid is made on the link it
+   * finds, as for a platform without a stop position, so the platform keeps its connectoid and has one in each
+   * direction. A platform whose access link the user nominated, or with a stop location the user attached to a waiting
+   * area, is left as the user mapped it
+   * <p>
+   * Why: a platform often has a stop position mapped on one track only. Where each track runs one way, the vehicles of
+   * the other direction could then only reach it by going round. For example, a platform between two one-way tracks
+   * with its stop position on one of them gets a connectoid on the other as well. The vertical layer is not enforced,
+   * as the platform is tied to its level by its own connectoid already and the layer tags of platforms and their
+   * tracks often disagree, such as a platform tagged layer=-2 between tracks tagged level=-2 only.
+   * </p>
+   *
+   * @param transferZone of the platform
+   * @param modes to connect it for, each OSM mode with the PLANit mode it maps to
+   */
+  private void connectPlatformInOtherDirection(TransferZone transferZone, SortedMap<String, Mode> modes) {
+    var connectoids =
+        getZoningReaderData().getPlanitConverterData().getConnectoidData().getConnectoidsByTransferZone(transferZone);
+    if(connectoids == null || connectoids.isEmpty() || isMappedByUser(transferZone, connectoids)) {
+      return;
+    }
+    long osmEntityId = PlanitOsmUtils.parseOsmId(transferZone);
+    for(var mode : modes.entrySet()) {
+      String osmAccessMode = mode.getKey();
+      var accessMode = mode.getValue();
+      var accessModeType = accessMode.getPredefinedModeType();
+      var connected = ConnectoidUtils.findAccessLinkSegmentsAllowing(
+          connectoids, transferZone, ZoneConnectoidType.PT_VEHICLE_STOP, accessMode);
+      var directions = ZoningConverterUtils.findDirectionsIfConnectedOneWayOnly(connected, accessMode, getGeoUtils());
+      if(directions == null) {
+        continue;
+      }
+
+      /* candidates on any vertical layer */
+      var eligibleLinks = findEligibleLinksForWaitingArea(transferZone, osmEntityId, osmAccessMode, false);
+      if(eligibleLinks == null) {
+        continue;
+      }
+      double buffer = OsmPublicTransportReaderSettings.DEFAULT_CLOSEST_EDGE_SEARCH_BUFFER_DISTANCE_M;
+      double maxMeters = ZoningConverterUtils.findMetersFromWaitingAreaCentreToNearestAccessNode(
+          transferZone.getGeometry(true), connected, getGeoUtils()) + buffer;
+      var otherDirection = ZoningConverterUtils.findVehicleStopConnectoidLinkOppositeTo(
+          directions,
+          getTransferConnectoidHelper().findAccessLinkSegmentsForWaitingAreaOnLinks(
+              transferZone, eligibleLinks, accessMode),
+          accessMode,
+          findVehicleStopConnectoidLocationOnLinkSegmentFor(transferZone),
+          buffer,
+          maxMeters,
+          getGeoUtils());
+      if(otherDirection == null) {
+        continue;
+      }
+
+      /* the vertical layer is tolerated here too, as in the search for the link */
+      var networkLayer = getReferenceNetwork().getLayerByPredefinedModeType(accessModeType);
+      boolean added =
+          getTransferConnectoidHelper().extractTransferConnectoidsForStandAloneTransferZoneByAccessLinkSegments(
+              osmEntityId,
+              transferZone.getGeometry(),
+              otherDirection.second(),
+              transferZone,
+              accessModeType,
+              getSettings().getStopToWaitingAreaSearchRadiusMeters(),
+              networkLayer,
+              true,
+              false);
+      if(!added) {
+        continue;
+      }
+      getProfiler().incrementPlatformConnectedInOtherDirectionCounter();
+      if(getTransferZoneHelper().isVerticalLayerCompatible(transferZone, networkLayer, otherDirection.first(), true)) {
+        LOGGER.info(String.format("Platform %s (mode: %s) connected in one direction only, connectoid added on OSM " +
+            "way %s in the other direction", transferZone.getExternalId(), osmAccessMode,
+            otherDirection.first().getExternalId()));
+      }else{
+        LOGGER.warning(String.format("Platform %s (mode: %s) connected in one direction only, connectoid added on " +
+            "OSM way %s in the other direction to support both directions, its vertical layer differing from the " +
+            "platform's (layer/level tags inconsistent), tolerated", transferZone.getExternalId(), osmAccessMode,
+            otherDirection.first().getExternalId()));
+      }
+    }
+  }
+
+  /**
+   * Connect every platform connected in one direction only for a mode meeting the given condition in the other
+   * direction too, see {@link #connectPlatformInOtherDirection}. Done once every platform has its connectoids, as a
+   * platform may get them from several stop positions in turn
+   *
+   * @param modeCondition the modes of the platforms to connect
+   */
+  private void connectPlatformsInOtherDirection(Predicate<Mode> modeCondition) {
+    var planitData = getZoningReaderData().getPlanitConverterData();
+    for(var osmEntityType : List.of(EntityType.Node, EntityType.Way)) {
+      for(var transferZone : new ArrayList<>(planitData.getTransferZonesByOsmId(osmEntityType))) {
+        var modes = findPublicTransportModesOf(transferZone, modeCondition);
+        if(!modes.isEmpty()) {
+          connectPlatformInOtherDirection(transferZone, modes);
+        }
+      }
+    }
+  }
+
+  /** Find all links that are within the given search bounding box and are mode compatible, whatever their vertical
+   * layer
+   *
+   * @param eligibleOsmMode mode the links should support
+   * @param searchBoundingBox to use
+   * @return the links found by network layer, null when there are none
+   */
+  private Map<MacroscopicNetworkLayer, Collection<MacroscopicLink>> findModeBBoxCompatibleLinksForTransferZone(
+      String eligibleOsmMode, Envelope searchBoundingBox) {
+    /* match links spatially */
+    Map<MacroscopicNetworkLayer, Collection<MacroscopicLink>> spatiallyMatchedLinksByLayer =
+        getZoningReaderData().getPlanitConverterData().findLinksSpatially(searchBoundingBox);
+    if(spatiallyMatchedLinksByLayer == null || spatiallyMatchedLinksByLayer.isEmpty()) {
+      return null;
+    }
+
+    /* filter based on mode compatibility */
+    var modeAndSpatiallyCompatibleLinksByLayer = getPtModeHelper().filterModeCompatibleLinks(
+        Collections.singleton(eligibleOsmMode), spatiallyMatchedLinksByLayer, false /*only exact matches allowed */);
+    if(CollectionUtils.nullOrEmpty(modeAndSpatiallyCompatibleLinksByLayer.values())) {
+      return null;
+    }
+    return modeAndSpatiallyCompatibleLinksByLayer;
   }
 
   /** Find all links that are within the given search bounding box, are mode compatible, and have a matching
@@ -168,19 +537,10 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
   private Map<MacroscopicNetworkLayer, Collection<MacroscopicLink>>
   findModeBBoxVerticalLayerIdxCompatibleLinksForTransferZone(
       TransferZone transferZone, Long osmEntityId, String eligibleOsmMode, Envelope searchBoundingBox) {
-        
-    Collection<String> eligibleOsmModes = Collections.singleton(eligibleOsmMode);
-    /* match links spatially */
-    Map<MacroscopicNetworkLayer, Collection<MacroscopicLink>> spatiallyMatchedLinksByLayer =
-        getZoningReaderData().getPlanitConverterData().findLinksSpatially(searchBoundingBox);
-    if(spatiallyMatchedLinksByLayer == null || spatiallyMatchedLinksByLayer.isEmpty()) {
-      return null;
-    }    
-  
-    /* filter based on mode compatibility */
-    var modeAndSpatiallyCompatibleLinksByLayer = getPtModeHelper().filterModeCompatibleLinks(
-        eligibleOsmModes, spatiallyMatchedLinksByLayer, false /*only exact matches allowed */);
-    if(CollectionUtils.nullOrEmpty(modeAndSpatiallyCompatibleLinksByLayer.values())) {
+
+    var modeAndSpatiallyCompatibleLinksByLayer =
+        findModeBBoxCompatibleLinksForTransferZone(eligibleOsmMode, searchBoundingBox);
+    if(modeAndSpatiallyCompatibleLinksByLayer == null) {
       return null;
     }
 
@@ -231,8 +591,8 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
       if(idealAccessLink==null) {
         LOGGER.severe(String.format(
                 "DISCARD No appropriate link could be found from selection of eligible closeby OSM ways [%s] when " +
-                    "finding stop locations for station %s, this should not happen, as a workaround, consider excluding" +
-                    " this stop",
+                    "finding stop locations for station %s, this should not happen, as a workaround, consider " +
+                    "excluding this stop",
             flattenedDirModeSpatiallyCompatibleLinks.stream().map(ExternalIdAble::getExternalId).collect(
                 Collectors.joining(",")), transferZone.getExternalId()));
         return null;
@@ -250,7 +610,7 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
          * and use it to identify other links that intersect with this virtual line, these are our parallel platforms */
         LineSegment stationToClosestPointOnClosestLinkSegment;
        
-        /* create virtual line passing through station and closest link's geometry, extended to eligible distance */          
+        /* create virtual line passing through station and closest link's geometry, extended to eligible distance */
         if(Osm4JUtils.getEntityType(stationEntity) == EntityType.Node) {
           Coordinate closestCoordinate = OsmNodeUtils.findClosestProjectedCoordinateTo(
               (OsmNode)stationEntity, idealAccessLink.getGeometry(), getGeoUtils());
@@ -397,7 +757,8 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
     }else if(LOGGER.getLevel() == Level.FINE){            
       String transferZonesExternalId = matchedTransferZones.stream().map(ExternalIdAble::getExternalId).collect(
           Collectors.toSet()).toString();
-      LOGGER.fine(String.format("Station %d mapped to platform/pole(s) %s",osmStation.getId(), transferZonesExternalId));
+      LOGGER.fine(String.format(
+          "Station %d mapped to platform/pole(s) %s",osmStation.getId(), transferZonesExternalId));
     }        
   }
 
@@ -487,7 +848,7 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
     /* Ptv1 way station */
     if(!osmData.getUnprocessedPtv1Stations(EntityType.Way).isEmpty()) {
       Set<OsmEntity> unprocessedStations = new HashSet<>(osmData.getUnprocessedPtv1Stations(EntityType.Way).values());
-      processStationsNotPartOfStopArea(unprocessedStations, EntityType.Way, OsmPtVersionScheme.VERSION_1);                       
+      processStationsNotPartOfStopArea(unprocessedStations, EntityType.Way, OsmPtVersionScheme.VERSION_1);
     }
     /* Ptv2 node station */    
     if(!osmData.getUnprocessedPtv2Stations(EntityType.Node).isEmpty()) {
@@ -497,7 +858,7 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
     /* Ptv2 way station */    
     if(!osmData.getUnprocessedPtv2Stations(EntityType.Way).isEmpty()) {
       Set<OsmEntity> unprocessedStations = new HashSet<>(osmData.getUnprocessedPtv2Stations(EntityType.Way).values());
-      processStationsNotPartOfStopArea(unprocessedStations, EntityType.Way, OsmPtVersionScheme.VERSION_2);                
+      processStationsNotPartOfStopArea(unprocessedStations, EntityType.Way, OsmPtVersionScheme.VERSION_2);
     }       
   }
 
@@ -808,7 +1169,8 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
     Collection<String> eligibleOsmModes = modeResult.first();
     Point osmNodeLocation = OsmNodeUtils.createPoint(osmNode);
     for(String osmMode: eligibleOsmModes) {
-      PredefinedModeType accessModeType = getNetworkToZoningData().getNetworkSettings().getMappedPlanitModeType(osmMode);
+      PredefinedModeType accessModeType =
+          getNetworkToZoningData().getNetworkSettings().getMappedPlanitModeType(osmMode);
       MacroscopicNetworkLayer networkLayer = getReferenceNetwork().getLayerByPredefinedModeType(accessModeType);
 
       /* a regular stop position should be part of an already parsed PLANit link, if not it is incorrectly tagged */
@@ -867,7 +1229,8 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
    *  
    */
   private void processStopPositionsNotPartOfStopArea() {
-    var unprocessedStopPositions = new TreeMap<>(getZoningReaderData().getOsmConverterData().getUnprocessedStopPositions());
+    var unprocessedStopPositions =
+        new TreeMap<>(getZoningReaderData().getOsmConverterData().getUnprocessedStopPositions());
     if(unprocessedStopPositions.isEmpty()) {
       return;
     }
@@ -973,15 +1336,9 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
           }
         }
 
-        /* regular approach */                     
-        Envelope searchBoundingBox = getGeoUtils().createBoundingBox(
-            transferZone.getEnvelope(), getSettings().getStopToWaitingAreaSearchRadiusMeters());
-        
-        /* collect spatially, mode, compatible links */
-        Map<MacroscopicNetworkLayer, Collection<MacroscopicLink>> modeSpatiallyCompatibleLinksByLayer =
-            findModeBBoxVerticalLayerIdxCompatibleLinksForTransferZone(
-                transferZone, osmEntityId, osmAccessMode, searchBoundingBox);
-        if(modeSpatiallyCompatibleLinksByLayer == null || modeSpatiallyCompatibleLinksByLayer.isEmpty()) {
+        /* regular approach: collect spatially, mode, compatible links */
+        var eligibleLinks = findEligibleLinksForWaitingArea(transferZone, osmEntityId, osmAccessMode, true);
+        if(eligibleLinks == null) {
           if(!suppressWarning) {
             LOGGER.warning(String.format("DISCARD: No accessible links (max distance %.2fm) for waiting area %s " +
                     "(mode: %s), spatially not available, tagging error, or perhaps nearby road types are deactivated)",
@@ -990,15 +1347,9 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
           continue;
         }
 
-        var flattenedSpatiallyMatchedLinks = modeSpatiallyCompatibleLinksByLayer.size() == 1 ?
-            modeSpatiallyCompatibleLinksByLayer.values().iterator().next() :
-            modeSpatiallyCompatibleLinksByLayer.values().stream().flatMap(
-                Collection::stream).collect(Collectors.toList());
-        
         /* based on candidates, now select the most appropriate option based on a multitude of criteria */
         var accessResult =
-            findMostAppropriateVehicleStopConnectoidLinkForWaitingArea(
-                transferZone, osmAccessMode, flattenedSpatiallyMatchedLinks);
+            findMostAppropriateVehicleStopConnectoidLinkForWaitingArea(transferZone, osmAccessMode, eligibleLinks);
         if(accessResult != null) {
           selectedAccessLink = accessResult.first();
           selectedAccessLinkSegments = accessResult.second();
@@ -1015,6 +1366,7 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
             accessModeType,
             getSettings().getStopToWaitingAreaSearchRadiusMeters(),
             networkLayer,
+            false,
             false);
       } else if(selectedAccessLink != null) {
         getTransferConnectoidHelper().extractTransferConnectoidsForStandAloneTransferZoneByPlanitLink(
@@ -1263,7 +1615,8 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
      * - otherwise create incomplete transfer zone to be dealt with in processing incomplete transfer zones */
     processStationsNotPartOfStopArea();
 
-    /* Unproccessed ferry terminal that is not a station -> create transfer zone and connectoids (implicit stop_positions).
+    /* Unproccessed ferry terminal that is not a station -> create transfer zone and connectoids (implicit
+     * stop_positions).
      * Only create connectoids when station is on track/road, otherwise flag an error since PTV1 ferry terminals
      * should always be on a route (way)
      */
@@ -1518,7 +1871,8 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
         /* suppress any warnings when we identified the member or area should be ignored for generating user warnings */
         boolean suppressLogging =
             getSettings().isSuppressOsmRelationStopAreaLogging(osmRelation.getId()) ||
-            getZoningReaderData().getOsmConverterData().isWaitingAreaWithoutMappedPlanitMode(member.getType(), member.getId()) ||
+            getZoningReaderData().getOsmConverterData().isWaitingAreaWithoutMappedPlanitMode(
+                member.getType(), member.getId()) ||
             getZoningReaderData().getOsmConverterData().isIgnoreStopAreaStopPosition(member.getType(), member.getId());
 
         extractPtv2StopAreaStopPosition(member, transferZoneGroup, suppressLogging);
@@ -1636,6 +1990,12 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
     try {
       // process remaining unprocessed entities that are not part of a relation (stop_area)
       extractRemainingOsmEntitiesNotPartOfStopArea();
+
+      // once every platform has its connectoids, connect the tram and light rail platforms of stop areas whose refs
+      // do not tell their platforms apart in the other direction through each other's connectoids, as their stops are
+      // small, then the train and subway platforms still connected in one direction only through nearby track
+      connectPlatformsInOtherDirectionThroughOtherPlatforms(Mode::isTramOrLightRailMode);
+      connectPlatformsInOtherDirection(Mode::isTrainOrSubwayMode);
 
       // below functionality only works on single layer networks for now and assumes that works
       if(getReferenceNetwork().getTransportLayers().size() > 1){

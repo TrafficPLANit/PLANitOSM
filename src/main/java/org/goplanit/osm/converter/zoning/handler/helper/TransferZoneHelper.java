@@ -224,7 +224,8 @@ public class TransferZoneHelper extends OsmZoningHelperBase {
 
       /* OSM waiting areas may have an explicit layer which can be used to identify which rail/road infrastructure
        * is at the same level, Therefore, we register it here, for when mapping to connectoids later on */
-      getZoningReaderData().getPlanitConverterData().registerTransferZoneOsmVerticalLayerIndex(transferZone, osmEntity, tags);
+      getZoningReaderData().getPlanitConverterData().registerTransferZoneOsmVerticalLayerIndex(
+          transferZone, osmEntity, tags);
 
       /* ...and register locally */
       getZoningReaderData().getPlanitConverterData().addTransferZoneByOsmId(
@@ -1044,9 +1045,35 @@ public class TransferZoneHelper extends OsmZoningHelperBase {
   }
 
   /**
+   * Verify whether a link is vertical layer index compatible with a transfer zone, i.e., has the same vertical layer
+   * index (or both adopt the default). When the transfer zone has no explicit layer, the caller decides whether the
+   * default layer is assumed or the layer is taken as unknown, in which case any link is compatible
+   *
+   * @param transferZone to match against
+   * @param networkLayer the link resides on
+   * @param link to verify
+   * @param assumeDefaultLayerForZoneIfAbsent when true, a transfer zone without an explicitly tagged layer is given the
+   *                                          default layer, when false its layer is unknown
+   * @return true when compatible, false otherwise
+   */
+  public boolean isVerticalLayerCompatible(
+      TransferZone transferZone,
+      MacroscopicNetworkLayer networkLayer,
+      MacroscopicLink link,
+      boolean assumeDefaultLayerForZoneIfAbsent) {
+    Integer transferZoneOsmLayerIndex =
+        getZoningReaderData().getPlanitConverterData().getTransferZoneOsmVerticalLayerIndex(transferZone);
+    var linkOsmLayerIndex = getNetworkToZoningData().getNetworkLayerData(networkLayer).getLinkVerticalLayerIndex(link);
+    if(transferZoneOsmLayerIndex != null) {
+      return linkOsmLayerIndex == transferZoneOsmLayerIndex;
+    }
+    return !assumeDefaultLayerForZoneIfAbsent || linkOsmLayerIndex == 0;
+  }
+
+  /**
    * Filter (retain) only the links that are vertical layer index compatible, i.e., have the same vertical layer index
-   * (or both adopt the default). When the transfer zone has no explicit layer, the user decides whether the default
-   * layer is assumed or the layer is taken as unknown
+   * (or both adopt the default), see {@link #isVerticalLayerCompatible}. When the transfer zone has no explicit layer,
+   * the user decides whether the default layer is assumed or the layer is taken as unknown
    *
    * @param transferZone to match against
    * @param linksByLayerToFilter the links to filter
@@ -1060,21 +1087,13 @@ public class TransferZoneHelper extends OsmZoningHelperBase {
       Map<MacroscopicNetworkLayer, Collection<MacroscopicLink>> linksByLayerToFilter,
       boolean assumeDefaultLayerForZoneIfAbsent) {
 
-    Integer transferZoneOsmLayerIndex =
-        getZoningReaderData().getPlanitConverterData().getTransferZoneOsmVerticalLayerIndex(transferZone);
     var iter = linksByLayerToFilter.entrySet().iterator();
     while(iter.hasNext()){
       var entry = iter.next();
       var layer = entry.getKey();
       var links = entry.getValue();
 
-      final var osmLayerData = getNetworkToZoningData().getNetworkLayerData(layer);
-      links.removeIf( link ->
-          (transferZoneOsmLayerIndex!=null &&
-              osmLayerData.getLinkVerticalLayerIndex(link) != transferZoneOsmLayerIndex)
-              ||
-              (transferZoneOsmLayerIndex == null && assumeDefaultLayerForZoneIfAbsent &&
-                  osmLayerData.getLinkVerticalLayerIndex(link) != 0));
+      links.removeIf(link -> !isVerticalLayerCompatible(transferZone, layer, link, assumeDefaultLayerForZoneIfAbsent));
 
       if(links.isEmpty()){
         iter.remove();

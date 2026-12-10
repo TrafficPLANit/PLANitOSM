@@ -1019,7 +1019,7 @@ public class OsmTransferConnectoidHelper extends OsmZoningHelperBase {
     }
     extractTransferConnectoidsForStandAloneTransferZoneByAccessLinkSegments(osmWaitingAreaId, waitingAreaGeometry,
         accessLinkSegments, transferZone, planitAccessModeType, maxAllowedStopToTransferZoneDistanceMeters,
-        networkLayer, suppressLogging);
+        networkLayer, false, suppressLogging);
   }
 
   /** create connectoids not at an OSM node location but at an auto-generated location on the link of the provided
@@ -1036,9 +1036,12 @@ public class OsmTransferConnectoidHelper extends OsmZoningHelperBase {
    * @param maxAllowedStopToTransferZoneDistanceMeters the maximum allowed distance between stop and waiting area that
    *                                                   we allow
    * @param networkLayer the modes relate to
+   * @param ignoreOsmVerticalLayerCompatibility when true the waiting area's vertical layer is not enforced on the access
+   *                                            link segments, as for an explicit stop position, when false it is
    * @param suppressLogging when true suppress logging, false otherwise
+   * @return true when one or more connectoids were created or existing ones reused, false otherwise
    */
-  public void extractTransferConnectoidsForStandAloneTransferZoneByAccessLinkSegments(
+  public boolean extractTransferConnectoidsForStandAloneTransferZoneByAccessLinkSegments(
       long osmWaitingAreaId,
       Geometry waitingAreaGeometry,
       SortedSet<MacroscopicLinkSegment> accessLinkSegments,
@@ -1046,6 +1049,7 @@ public class OsmTransferConnectoidHelper extends OsmZoningHelperBase {
       PredefinedModeType planitAccessModeType,
       double maxAllowedStopToTransferZoneDistanceMeters,
       MacroscopicNetworkLayer networkLayer,
+      boolean ignoreOsmVerticalLayerCompatibility,
       boolean suppressLogging) {
 
     /* geolocation on planit link, possibly inserted for this purpose by this method if no viable osm node/existing
@@ -1072,21 +1076,21 @@ public class OsmTransferConnectoidHelper extends OsmZoningHelperBase {
       /* when type match (point=node, otherwise=way)  and id match we can continue, otherwise not */
       if( !(waitingAreaGeometry instanceof Point &&
               PlanitOsmUtils.parseOsmId(transferZone) == overwriteResult.second())) {
-        return;
+        return false;
       }else if( PlanitOsmUtils.parseOsmId(transferZone) != overwriteResult.second()) {
-        return;
+        return false;
       }
       suppressLogging = true;
-    }            
-          
+    }
+
     /* create connectoids at identified location for mode and restricted to the accessLink identified (or update
-    existing connectoid with mode access if valid) */
-    boolean locationIsKnownOsmStopPosition = false;
+    existing connectoid with mode access if valid); the location is no explicit stop position, so the vertical layer is
+    enforced unless asked not to, as when the caller tolerates layer tags that disagree */
     String ConnectoidExternalId = osmStopLocationNode!= null ? String.valueOf(osmStopLocationNode.getId()) : null;
-    extractTransferConnectoidsForMode(
+    return extractTransferConnectoidsForMode(
             ConnectoidExternalId,
             connectoidLocation,
-            locationIsKnownOsmStopPosition,
+            ignoreOsmVerticalLayerCompatibility,
             transferZone,
             planitAccessModeType,
             ZoneConnectoidType.PT_VEHICLE_STOP,

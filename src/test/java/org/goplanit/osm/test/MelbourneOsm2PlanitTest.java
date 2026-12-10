@@ -120,6 +120,8 @@ public class MelbourneOsm2PlanitTest {
       /* isolated signalised crossings get their own intersection, as in the Sydney cases, see
        * SydneyOsmPlanitTest#testOsm2PlanitNetworkComprehensive. The other Melbourne cases keep the default */
       inputSettings.getNetworkSettings().getIntersectionSettings().setBreakLinksAtIsolatedSignals(true);
+      /* train track read two-way: Melbourne's GTFS train stops cover a station rather than a platform */
+      inputSettings.getNetworkSettings().getRailwaySettings().setIgnoreOneWayOnTrainAndMetroTracks(true);
 
       Osm2PlanitConversionTemplates.osm2PlanitIntermodalNoServices(inputSettings, outputSettings);
 
@@ -167,6 +169,8 @@ public class MelbourneOsm2PlanitTest {
       /* signals whose tags read wrong in OSM, overridden as reviewed */
       OsmNetworkSettingsTestCaseUtils.melbourneOverrideVerifiedTrafficSignals(
           inputSettings.getNetworkSettings().getIntersectionSettings());
+      /* train track read two-way: Melbourne's GTFS train stops cover a station rather than a platform */
+      inputSettings.getNetworkSettings().getRailwaySettings().setIgnoreOneWayOnTrainAndMetroTracks(true);
 
       Osm2PlanitConversionTemplates.osm2PlanitIntermodalNoServices(inputSettings, outputSettings);
 

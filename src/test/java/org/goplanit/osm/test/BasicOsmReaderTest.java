@@ -137,7 +137,7 @@ public class BasicOsmReaderTest {
        * another mode. What is removed are the ways carrying a denying access value, which lose their modes in both
        * directions and so leave nothing behind */
       assertEquals(1008, network.getTransportLayers().getFirst().getLinks().size());
-      assertEquals(1833, network.getTransportLayers().getFirst().getLinkSegments().size());
+      assertEquals(1837, network.getTransportLayers().getFirst().getLinkSegments().size());
       assertEquals(829, network.getTransportLayers().getFirst().getNodes().size());
 
       assert network.getTransportLayers().getFirst().getLinks().stream().allMatch(
@@ -190,10 +190,11 @@ public class BasicOsmReaderTest {
 
       /* car access is withdrawn on 24 segments without removing anything, since each link involved remains open to
        * another mode. What is removed are the ways carrying a denying access value, which lose their modes in both
-       * directions and so leave nothing behind */
-      assertEquals(1169, network.getTransportLayers().getFirst().getLinks().size());
-      assertEquals(2153, network.getTransportLayers().getFirst().getLinkSegments().size());
-      assertEquals(978, network.getTransportLayers().getFirst().getNodes().size());
+       * directions and so leave nothing behind. Rail track tagged one-way has one direction only, and four train
+       * platforms connected in one direction only gain a connectoid in the other, breaking three links */
+      assertEquals(1172, network.getTransportLayers().getFirst().getLinks().size());
+      assertEquals(2079, network.getTransportLayers().getFirst().getLinkSegments().size());
+      assertEquals(981, network.getTransportLayers().getFirst().getNodes().size());
 
       assertEquals(0, zoning.getOdZones().size() );
       assertEquals(104, zoning.getTransferZones().size() );
@@ -219,12 +220,12 @@ public class BasicOsmReaderTest {
 
       assertEquals(0, noneTypeAccessEntries);
       assertEquals(0, unknownTypeAccessEntries);
-      assertEquals(133, ptStopTypeAccessLinkSegments);
-      assertEquals(3, accessZoneEntries);
-      assertEquals(3, egressZoneEntries);
-      /* two more than before: the connectoids that previously sat on removed dangling infrastructure now
-       * survive, since the infrastructure does */
-      assertEquals(94, accessEgressZoneEntries);
+      assertEquals(127, ptStopTypeAccessLinkSegments);
+      /* a zone's bicycle and pedestrian accesses share one connectoid, both modes reaching it in both directions, so
+       * none is access or egress only */
+      assertEquals(0, accessZoneEntries);
+      assertEquals(0, egressZoneEntries);
+      assertEquals(93, accessEgressZoneEntries);
 
       /* the transfer zones reaching the network only in part once the read has finished */
       var planitEntityDiagnostics = osmReader.getPlanitEntityDiagnostics();

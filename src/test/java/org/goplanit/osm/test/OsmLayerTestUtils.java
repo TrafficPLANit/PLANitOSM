@@ -34,6 +34,9 @@ public final class OsmLayerTestUtils {
   /** directory of the hand-made lanes scenario files */
   public static final Path LANES_SCENARIO_DIR = Path.of("src", "test", "resources", "osm", "lanes");
 
+  /** directory of the hand-made railway scenario files */
+  public static final Path RAILWAYS_SCENARIO_DIR = Path.of("src", "test", "resources", "osm", "railways");
+
   /**
    * The PLANit node created for an OSM node
    *
