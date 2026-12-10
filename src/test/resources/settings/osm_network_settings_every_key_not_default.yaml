@@ -60,6 +60,9 @@ network:
     # {capacityPerLanePcuH: 2000, maxDensityPerLanePcuKm: 100} (adds or replaces by key)
     capacityMaxDensity:
       rail: {capacityPerLanePcuH: 2000.0, maxDensityPerLanePcuKm: 100.0}
+    # Read train and metro track tagged oneway as two-way, as when the stops of the services cover a station rather than
+    # a platform
+    ignoreOneWayOnTrainAndMetroTracks: true
     # The PLANit mode each OSM rail mode maps to once parsed, such as funicular: TRAM; a mode mapped is not switched on,
     # give it under modes+ after the mapping (adds or replaces by key)
     # Values: BICYCLE, CUSTOM, CAR, CAR_SHARE, CAR_HIGH_OCCUPANCY, BUS, PEDESTRIAN, MOTOR_BIKE, SUBWAY, TRAIN, TRAM,
@@ -69,6 +72,14 @@ network:
     # Furthest a traffic signal on a tram or light rail track may be from the road it crosses, along the track, in
     # metres
     maximumDistanceTrackSignalToRoadCrossingMeters: 40.0
+  tollRoads:
+    # Parsing toll roads: the tolled ways of each road joined into one toll road, with the modes that pay
+    # --- standard ---
+    # Parse toll roads from the toll tags of roads and of ferries carrying road vehicles
+    active: true
+    # --- rare ---
+    # Length below which a toll road is listed with a warning, to find on and off ramps tagged as main roads, in metres
+    tollRoadLengthWarningMeters: 1000.0
   waterway:
     # The ferry routes parsed, with their modes and speeds
     # --- standard ---

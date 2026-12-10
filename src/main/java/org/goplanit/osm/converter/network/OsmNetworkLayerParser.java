@@ -8,7 +8,7 @@ import org.goplanit.network.layer.macroscopic.AccessGroupPropertiesFactory;
 import org.goplanit.osm.converter.network.data.OsmNetworkReaderData;
 import org.goplanit.osm.converter.network.data.OsmNetworkReaderLayerData;
 import org.goplanit.osm.converter.network.handler.OsmNetworkMainProcessingHandler;
-import org.goplanit.osm.converter.network.trafficsignal.OsmTrafficSignalIntegrator;
+import org.goplanit.osm.converter.network.intersection.trafficsignal.OsmTrafficSignalIntegrator;
 import org.goplanit.network.layer.macroscopic.ModifiedLinkSegmentTypes;
 import org.goplanit.osm.converter.network.settings.OsmNetworkReaderSettings;
 import org.goplanit.osm.tags.*;
@@ -359,7 +359,8 @@ public class OsmNetworkLayerParser {
    *  <li>yes</li>
    *  </ul>
    *  
-   *  For other access values all modes are assumed excluded unless specific inclusions are provided.
+   *  For other access values all modes but the rail modes are assumed excluded unless specific inclusions are
+   *  provided: on a railway the access tag is about people, not the trains or trams of the line.
    *  Depending on the configuration, a modified link segment type may well be created without any supported modes. It
    *  is still created, and it is left to the user to identify the absence of supported planit modes and act on it.
    *  
@@ -401,9 +402,11 @@ public class OsmNetworkLayerParser {
       /* access=<?> related mode access, applied in both directions: an access restriction is a property of the road
        * rather than of a direction of travel, so a private one way street is private against the flow too. Modes
        * tagged as explicitly included keep their access regardless, since explicit inclusions and exclusions take
-       * precedence over the umbrella access value, see #updateNonLaneBasedAccessKeyBasedModeRestrictions */
+       * precedence over the umbrella access value, and so do the rail modes, as on a railway the access value is about
+       * people, see #updateNonLaneBasedAccessKeyBasedModeRestrictions */
       boolean globalAccessKey = tags.containsKey(OsmAccessTags.ACCESS);
-      boolean laneAccessKey = tags.containsKey(OsmTagUtils.createCompositeOsmKey(OsmAccessTags.ACCESS, OsmLaneTags.LANES));
+      boolean laneAccessKey = tags.containsKey(
+          OsmTagUtils.createCompositeOsmKey(OsmAccessTags.ACCESS, OsmLaneTags.LANES));
       if(globalAccessKey || laneAccessKey){
         String accessKey = laneAccessKey ?
             OsmTagUtils.createCompositeOsmKey(OsmAccessTags.ACCESS, OsmLaneTags.LANES) : OsmAccessTags.ACCESS;
@@ -466,7 +469,8 @@ public class OsmNetworkLayerParser {
       if(tags.containsKey(OsmSpeedTags.MAX_SPEED_BACKWARD)|| tags.containsKey(OsmSpeedTags.MAX_SPEED_BACKWARD_LANES)) {
         /* check for backward speed limit */
         if(tags.containsKey(OsmSpeedTags.MAX_SPEED_BACKWARD)) {
-          speedLimitBackwardKmh = PlanitOsmUtils.parseMaxSpeedValueKmPerHour(tags.get(OsmSpeedTags.MAX_SPEED_BACKWARD));        
+          speedLimitBackwardKmh =
+              PlanitOsmUtils.parseMaxSpeedValueKmPerHour(tags.get(OsmSpeedTags.MAX_SPEED_BACKWARD));
         }
         /* check for backward speed limit per lane */
         if(tags.containsKey(OsmSpeedTags.MAX_SPEED_BACKWARD_LANES)) {
@@ -482,7 +486,8 @@ public class OsmNetworkLayerParser {
         }
         /* check for forward speed limit per lane */
         if(tags.containsKey(OsmSpeedTags.MAX_SPEED_FORWARD_LANES)) {
-          double[] maxSpeedLimitLanes = PlanitOsmUtils.parseMaxSpeedValueLanesKmPerHour(tags.get(OsmSpeedTags.MAX_SPEED_FORWARD_LANES)); 
+          double[] maxSpeedLimitLanes =
+              PlanitOsmUtils.parseMaxSpeedValueLanesKmPerHour(tags.get(OsmSpeedTags.MAX_SPEED_FORWARD_LANES));
           speedLimitForwardKmh = ArrayUtils.getMaximum(maxSpeedLimitLanes);   
         }
       }
@@ -494,8 +499,10 @@ public class OsmNetworkLayerParser {
           nonDirectionalSpeedLimitKmh = PlanitOsmUtils.parseMaxSpeedValueKmPerHour(tags.get(OsmSpeedTags.MAX_SPEED));
         }else if(tags.containsKey(OsmSpeedTags.MAX_SPEED_LANES)) {
           /* check for lane specific speed limit */
-          double[] maxSpeedLimitLanes = PlanitOsmUtils.parseMaxSpeedValueLanesKmPerHour(tags.get(OsmSpeedTags.MAX_SPEED_LANES));
-          /* Note: PLANit does not support lane specific speeds at the moment, maximum speed across lanes is selected */      
+          double[] maxSpeedLimitLanes =
+              PlanitOsmUtils.parseMaxSpeedValueLanesKmPerHour(tags.get(OsmSpeedTags.MAX_SPEED_LANES));
+          /* Note: PLANit does not support lane specific speeds at the moment, maximum speed across lanes is
+           * selected */
           nonDirectionalSpeedLimitKmh = ArrayUtils.getMaximum(maxSpeedLimitLanes);
         }else { 
           /* no speed limit information, revert to defaults */
@@ -518,7 +525,8 @@ public class OsmNetworkLayerParser {
       speedLimitForwardKmh = (speedLimitForwardKmh==null) ? nonDirectionalSpeedLimitKmh : speedLimitForwardKmh;
       speedLimitBackwardKmh = (speedLimitBackwardKmh==null) ? nonDirectionalSpeedLimitKmh : speedLimitBackwardKmh;
     }else if(speedLimitForwardKmh==null && speedLimitBackwardKmh==null) {
-      throw new PlanItRunTimeException(String.format("no default speed limit available for OSM way %s",link.getExternalId()));
+      throw new PlanItRunTimeException(
+          String.format("no default speed limit available for OSM way %s",link.getExternalId()));
     }    
                     
     /* mode specific speed limits*/
@@ -528,11 +536,13 @@ public class OsmNetworkLayerParser {
   }
 
   /**
-   * parse the number of lanes on the link in forward and backward direction (if explicitly set), when not available defaults are used
+   * parse the number of lanes on the link in forward and backward direction (if explicitly set), when not
+   * available defaults are used
    *
    * @param osmWay the source
    * @param tags containing lane information
-   * @param linkSegmentTypes identified in forward and backward direction based on tags, useful to assign a minimum number of lanes in case no explicit lanes could be found by type is present 
+   * @param linkSegmentTypes identified in forward and backward direction based on tags, useful to assign a
+   *     minimum number of lanes in case no explicit lanes could be found by type is present
    */
   private Pair<Integer, Integer> extractDirectionalLanes(
       OsmWay osmWay,
@@ -580,7 +590,8 @@ public class OsmNetworkLayerParser {
       layerData.getProfiler().incrementMissingLaneCounter();
     }
 
-    /* when no lanes are allocated for vehicle modes, but direction has activated modes (for example due to presence of opposite lanes, or active modes -> assign 1 lane */
+    /* when no lanes are allocated for vehicle modes, but direction has activated modes (for example due to
+     * presence of opposite lanes, or active modes -> assign 1 lane */
 
     // forward lane update
     if(lanesPair.first() == null && linkSegmentTypes.first()!=null) {
@@ -665,8 +676,10 @@ public class OsmNetworkLayerParser {
    * 
    * @param osmWay to use
    * @param startNodeIndex to use
-   * @param changeStartNodeIndexIfNotPresent when true it replaces the startNodeIndex to first available node index that we can find if startNodeIndex is not available, if false not
-   * @return extracted node (first node to use for OSM way), and start nod index used. Null if not even a first node could be extracted, this only happens when no references osm node is available
+   * @param changeStartNodeIndexIfNotPresent when true it replaces the startNodeIndex to first available node
+   *     index that we can find if startNodeIndex is not available, if false not
+   * @return extracted node (first node to use for OSM way), and start nod index used. Null if not even a first
+   *     node could be extracted, this only happens when no references osm node is available
    * likely due to user specifying an internal bounding box outside of which this osm way resides
    */
   private Pair<Node,Integer> extractFirstNode(
@@ -682,7 +695,8 @@ public class OsmNetworkLayerParser {
                   osmWay.getId(), nodeFirst.getExternalId()));
         }
       }else {
-        /* ignore, OSM way likely completely outside what is available/eligible  and therefore this is most likely intended behaviour */
+        /* ignore, OSM way likely completely outside what is available/eligible  and therefore this is most likely
+         * intended behaviour */
         return null;
       }
     }
@@ -694,8 +708,10 @@ public class OsmNetworkLayerParser {
    * @param osmWay to parse
    * @param startNodeIndex used for the preceding node, if not relevant just provide 0 
    * @param endNodeIndex to use for last node
-   * @param changeEndNodeIndexIfNotPresent when true it replaces the endNodeIndex to first available node index that we can find if endNodeIndex is not available, if false not
-   * @return extracted node and end node index used. Null if no node could be extracted, this only happens when no references osm node is available
+   * @param changeEndNodeIndexIfNotPresent when true it replaces the endNodeIndex to first available node index
+   *     that we can find if endNodeIndex is not available, if false not
+   * @return extracted node and end node index used. Null if no node could be extracted, this only happens when
+   *     no references osm node is available
    * likely due to user specifying an internal bounding box outside of which this osm way resides
    */
   private  Pair<Node,Integer> extractLastNode(
@@ -711,7 +727,8 @@ public class OsmNetworkLayerParser {
                   osmWay.getId(), nodeLast.getExternalId()));
         }
       }else {
-        /* ignore, OSM way likely completely outside what is available/eligible  and therefore this is most likely intended behaviour */
+        /* ignore, OSM way likely completely outside what is available/eligible  and therefore this is most likely
+         * intended behaviour */
         return null;
       }
     }
@@ -742,7 +759,8 @@ public class OsmNetworkLayerParser {
    * @param tags tags that belong to the way
    * @param endNodeIndex for this link compared to the full OSM way
    * @param startNodeIndex for this link compared to the full OSM way
-   * @param allowTruncationIfGeometryIncomplete when true we try to create the link with the part of the geometry that is available, when false, we discard it if not complete 
+   * @param allowTruncationIfGeometryIncomplete when true we try to create the link with the part of the geometry
+   *     that is available, when false, we discard it if not complete
    * @return the link corresponding to this way
    */
   private MacroscopicLink extractLink(
@@ -757,15 +775,18 @@ public class OsmNetworkLayerParser {
             osmWay, tags, startNodeIndex, endNodeIndex, allowTruncationIfGeometryIncomplete);
     if(link != null) {
 
-      /* if geometry might be truncated, update the actual used start and end indices used if needed to correctly register remaining internal nodes */
+      /* if geometry might be truncated, update the actual used start and end indices used if needed to correctly
+       * register remaining internal nodes */
       if(allowTruncationIfGeometryIncomplete) {
         startNodeIndex = OsmWayUtils.getOsmWayNodeIndexByLocation(osmWay, link.getNodeA().getPosition(), networkData);
         endNodeIndex = OsmWayUtils.getOsmWayNodeIndexByLocation(osmWay, link.getNodeB().getPosition(), networkData);
         if(startNodeIndex == null){
-          throw new PlanItRunTimeException("Start node index for OSM way (%d) could not be determined, ignore", osmWay.getId());
+          throw new PlanItRunTimeException(
+              "Start node index for OSM way (%d) could not be determined, ignore", osmWay.getId());
         }
         if(endNodeIndex == null){
-          throw new PlanItRunTimeException("End node index for OSM way (%d) could not be determined, ignore", osmWay.getId());
+          throw new PlanItRunTimeException(
+              "End node index for OSM way (%d) could not be determined, ignore", osmWay.getId());
         }
       }
 
@@ -802,18 +823,20 @@ public class OsmNetworkLayerParser {
     var  backwardDirectionLinkSegmentType =
         extractDirectionalLinkSegmentTypeByOsmWay(osmWay, tags, linkSegmentType, !forwardDirection);
 
-    /* rail and water bound infrastructure is bidirectional: a track or waterway is traversable either way and OSM
-     * directional tagging on it expresses signalling or a preferred direction rather than a restriction on the
-     * infrastructure itself. Honouring it removes half of that network and leaves scheduled services without a path
-     * back along the line they arrived on. Hence when exactly one direction retains access and that access is
-     * exclusively of such a track type, the other direction adopts the same type. Infrastructure shared with road
-     * bound modes, a tram embedded in a street being the typical case, is not exclusive and is left alone, since
-     * there the directional tagging is a genuine restriction */
+    /* water bound infrastructure is bidirectional: a waterway is traversable either way and OSM directional tagging on
+     * it expresses a preferred direction rather than a restriction on the water itself. Hence when exactly one
+     * direction retains access and that access is exclusively of the water track type, the other direction adopts the
+     * same type. A railway tagged oneway is travelled one way only, as OSM intends: a track used both ways in turn is
+     * tagged oneway=alternating, or carries no oneway tag, and is read as two-way. Train and metro track is read as
+     * two-way regardless when the user chooses to ignore oneway on it */
     if((forwardDirectionLinkSegmentType == null) != (backwardDirectionLinkSegmentType == null)) {
       var accessibleDirectionType = forwardDirectionLinkSegmentType != null ?
           forwardDirectionLinkSegmentType : backwardDirectionLinkSegmentType;
-      if(MacroscopicLinkSegmentUtils.isExclusivelyOfTrackType(accessibleDirectionType, TrackModeType.RAIL) ||
-          MacroscopicLinkSegmentUtils.isExclusivelyOfTrackType(accessibleDirectionType, TrackModeType.WATER)) {
+      boolean oneWayIgnoredOnTrainOrMetroTrack = settings.getRailwaySettings().isIgnoreOneWayOnTrainAndMetroTracks() &&
+          MacroscopicLinkSegmentUtils.isExclusivelyOfModeMatching(
+              accessibleDirectionType, mode -> mode.isRailMode() && !mode.isTramOrLightRailMode());
+      if(MacroscopicLinkSegmentUtils.isExclusivelyOfTrackType(accessibleDirectionType, TrackModeType.WATER) ||
+          oneWayIgnoredOnTrainOrMetroTrack) {
         forwardDirectionLinkSegmentType = accessibleDirectionType;
         backwardDirectionLinkSegmentType = accessibleDirectionType;
       }
@@ -1015,7 +1038,8 @@ public class OsmNetworkLayerParser {
 
   }
 
-  /** collect the gathered data pertaining to Osm to Planit entity mapping that might be relevant to other parts of the reader
+  /** collect the gathered data pertaining to Osm to Planit entity mapping that might be relevant to other parts
+   * of the reader
    * 
    * @return layer data
    */

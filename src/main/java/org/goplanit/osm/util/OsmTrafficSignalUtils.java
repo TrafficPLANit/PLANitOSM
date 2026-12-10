@@ -2,8 +2,8 @@ package org.goplanit.osm.util;
 
 import java.util.Map;
 
-import org.goplanit.osm.converter.network.settings.OsmIntersectionSettings;
-import org.goplanit.osm.converter.network.OsmTrafficSignalDirection;
+import org.goplanit.osm.converter.network.intersection.OsmIntersectionSettings;
+import org.goplanit.osm.converter.network.intersection.OsmTrafficSignalDirection;
 import org.goplanit.osm.tags.OsmTrafficSignalTags;
 
 import de.topobyte.osm4j.core.model.iface.OsmNode;

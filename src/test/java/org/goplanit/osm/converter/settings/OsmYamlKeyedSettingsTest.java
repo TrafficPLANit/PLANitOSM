@@ -7,10 +7,10 @@ import java.util.Map;
 
 import org.goplanit.osm.converter.network.settings.OsmHighwaySettings;
 import org.goplanit.osm.converter.network.settings.OsmHighwayYamlKeyedSettings;
-import org.goplanit.osm.converter.network.settings.OsmIntersectionCollapserSettings;
-import org.goplanit.osm.converter.network.settings.OsmIntersectionCollapserYamlKeyedSettings;
-import org.goplanit.osm.converter.network.settings.OsmIntersectionSettings;
-import org.goplanit.osm.converter.network.settings.OsmIntersectionYamlKeyedSettings;
+import org.goplanit.osm.converter.network.intersection.OsmIntersectionCollapserSettings;
+import org.goplanit.osm.converter.network.intersection.OsmIntersectionCollapserYamlKeyedSettings;
+import org.goplanit.osm.converter.network.intersection.OsmIntersectionSettings;
+import org.goplanit.osm.converter.network.intersection.OsmIntersectionYamlKeyedSettings;
 import org.goplanit.osm.converter.network.settings.OsmNetworkReaderSettings;
 import org.goplanit.osm.converter.network.settings.OsmNetworkReaderYamlKeyedSettings;
 import org.goplanit.osm.converter.network.settings.OsmRailwaySettings;

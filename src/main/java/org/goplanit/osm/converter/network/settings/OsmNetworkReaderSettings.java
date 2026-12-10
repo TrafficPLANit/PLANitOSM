@@ -1,6 +1,7 @@
 package org.goplanit.osm.converter.network.settings;
 
 import org.goplanit.osm.converter.settings.OsmReaderSettings;
+import org.goplanit.osm.converter.network.intersection.OsmIntersectionSettings;
 import org.goplanit.osm.converter.network.settings.override.OsmWayLaneOverride;
 import org.goplanit.osm.converter.settings.OsmReaderSettingsSchema;
 import org.goplanit.osm.defaults.*;
@@ -295,6 +296,14 @@ public class OsmNetworkReaderSettings extends OsmNetworkReaderYamlKeyedSettings 
    */
   public boolean isIntersectionParserActive() {
     return getIntersectionSettings().isParserActive();
+  }
+
+  /** Verify if toll road parser is active
+   *
+   * @return true when active false otherwise
+   */
+  public boolean isTollRoadParserActive() {
+    return getTollRoadSettings().isParserActive();
   }
 
   /** Chosen crs, default is {@code PlanitGeoUtils.DEFAULT_GEOGRAPHIC_CRS}
