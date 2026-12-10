@@ -3,18 +3,19 @@
 PLANitOSM provides multiple converter readers:
 
 * [Network reader](#planitosmnetworkreader) for road and rail
-* [Intermodal reader](#planitosmintermodalreader-and-planitosmzoningreader), that supplements the network reader with public transport infrastructure (not lines, services)
+* [Intermodal reader](#planitosmintermodalreader-and-planitosmzoningreader), that supplements the network reader with
+  public transport infrastructure (not lines, services)
   * The inermodel reader makes use internally of the Zoning reader and the Network reader to provide a combined result
 
 In this readme we provide a quick overview of the class structure and design of these readers. Both readers utilise  
 OSM4J to do the low level parsing of OSM entities (nodes, ways, relations), by implementing the respective callbacks 
 via a handler class. These handlers are internal to the readers, so the user will not see them.
 
-All readers derive from the PLANit interface NetworkReader, IntermodalReader, respectively. These interfaces only 
-dictate the type the reader returns and the way a user can access the configuration options (via a getSettings() method). 
-The main benefit of having this structure is that the readers are compatible with the PLANit converters that allow you 
-to convert from one format (OSM) into another (X,Y,Z) via a writer that also derives from the same collection of 
-interfaces (NetworkWriter, IntermodalWriter etc.).
+All readers derive from the PLANit interface NetworkReader, IntermodalReader, respectively. These interfaces only
+dictate the type the reader returns and the way a user can access the configuration options (via a getSettings()
+method). The main benefit of having this structure is that the readers are compatible with the PLANit converters that
+allow you to convert from one format (OSM) into another (X,Y,Z) via a writer that also derives from the same collection
+of interfaces (NetworkWriter, IntermodalWriter etc.).
 
 ## PlanitOsmNetworkReader
 
@@ -76,6 +77,27 @@ to populate the link segment(s) and the link.
 
 > In PLANit a link is not directional, it has link segments that are directional. so a link at most has two link 
 > segments.
+
+#### Which tag decides a mode
+
+A way's tags often disagree about a mode, such as `motor_vehicle=no` with `bus=designated`, or `oneway=yes` with
+`oneway:bicycle=no`. For each mode and direction the most specific tag decides
+(`OsmNetworkLayerModeConversion#getExplicitlyIncludedModes` and `#getExplicitlyExcludedModes`), the first of:
+
+1. the tags for the direction: `<mode>:forward` and `<mode>:backward`, `oneway:<mode>`, opposite lanes such as
+   `cycleway=opposite_lane`, the cycleway and busway tags of the side the direction drives on, the lane tags of a
+   mode, and the one way itself, which counts as `vehicle:backward=no`;
+2. the tags for both directions: `<mode>=`, `access:<mode>=`, cycle lanes and sidewalks;
+3. `access=`;
+4. the default of the way's type.
+
+Within the first two, the tag naming the fewest vehicles wins: a tag of the mode names one, the key of a category its
+vehicles, so `psv` comes before `motor_vehicle` and `vehicle`
+(`OsmModeUtils#findOsmRoadModesWithValueTagAndVehicleCount`).
+Where tags naming as many vehicles disagree, the mode is excluded. So `motor_vehicle=no` with `bus=designated` lets
+buses on, `oneway=yes` with `oneway:bicycle=no` lets bicycles against the flow, and `oneway=yes` with `bicycle=yes`
+does not. A `cycleway` or `sidewalk` tagged `no` only says there is no cycle lane or footpath and keeps no mode off;
+tagged `separate`, the mode uses the separately mapped way instead.
 
 ### Parsing circular ways
 
@@ -147,30 +169,31 @@ The rules live in `OsmTrafficSignalTags`:
 * **vehicle signal** - `highway=traffic_signals`, unless its `traffic_signals=*` value marks a crossing, a ramp meter or
   a signal that controls no traffic.
 * **crossing signal** - `crossing=traffic_signals`, `crossing:signals=yes`, or `highway=traffic_signals` with
-  `traffic_signals=pedestrian_crossing` or `traffic_signals=crossing` (`CROSSING_TRAFFIC_SIGNAL_TYPES`). A `crossing` value
-  listing several values, such as `traffic_signals;marked`, counts when one of them does.
+  `traffic_signals=pedestrian_crossing` or `traffic_signals=crossing` (`CROSSING_TRAFFIC_SIGNAL_TYPES`). A `crossing`
+  value listing several values, such as `traffic_signals;marked`, counts when one of them does.
 * **crossing signal on the crossing way** - many crossings carry their signals only on the crossing way, a footway,
   cycleway, path, bridleway or pedestrian way tagged `crossing=traffic_signals` or `crossing:signals=yes`, not on the
   node where it crosses the road. That node is then a crossing signal as well, also when footways are not parsed. The
-  other nodes of the crossing way, such as where it meets the kerb, are not on a road and are no signal. The crossing way is trusted over the node: where
-  the node says the crossing has no signals (`crossing=zebra`, `uncontrolled`, `unmarked`, `informal` or `no`, or
-  `crossing:signals=no`), it is still a crossing signal, but the case is counted as inconsistent and logged as a warning
-  with the ids of the node and the way, so it can be checked in OSM.
+  other nodes of the crossing way, such as where it meets the kerb, are not on a road and are no signal. The crossing
+  way is trusted over the node: where the node says the crossing has no signals (`crossing=zebra`, `uncontrolled`,
+  `unmarked`, `informal` or `no`, or `crossing:signals=no`), it is still a crossing signal, but the case is counted as
+  inconsistent and logged as a warning with the ids of the node and the way, so it can be checked in OSM.
 * **ramp meter** - `highway=traffic_signals` with `traffic_signals=ramp_meter`: a signal holding traffic back on its
   own, letting vehicles onto a motorway one or two at a time. It gets an intersection of its own, as an isolated
   crossing does (third pass, 5.).
 * **not controlling traffic** - `traffic_signals=emergency`, `blinker`, `gate`, `control_box` or `level_crossing`
   (`NON_CONTROLLING_TRAFFIC_SIGNAL_TYPES`): ignored and counted.
-* A node tagged both `highway=traffic_signals` and `crossing=traffic_signals` is a vehicle signal and a crossing signal, each
-  handled by its own rules. OSM uses this both for junctions mapped with signals at their stop lines and for pedestrian
-  signals, and no tag tells them apart, so both roles are kept. Between junctions, the crossing on its own node then
-  decides what its vehicle role does (second pass, below): where the junction it reaches shows no other signal, the
-  node is a crossing only; where the junction shows another signal, its vehicle role is that junction's stop line.
-  Tagged with `traffic_signals:direction=both` between junctions, it is a crossing signal only (4. below).
+* A node tagged both `highway=traffic_signals` and `crossing=traffic_signals` is a vehicle signal and a crossing signal,
+  each handled by its own rules. OSM uses this both for junctions mapped with signals at their stop lines and for
+  pedestrian signals, and no tag tells them apart, so both roles are kept. Between junctions, the crossing on its own
+  node then decides what its vehicle role does (second pass, below): where the junction it reaches shows no other
+  signal, the node is a crossing only; where the junction shows another signal, its vehicle role is that junction's stop
+  line. Tagged with `traffic_signals:direction=both` between junctions, it is a crossing signal only (4. below).
 * A traffic signal on a barrier, `barrier=*` other than `kerb` or `no`, such as a bollard or gate, holds traffic at the
   barrier as a crossing does, so it has both kinds too and is handled as above. Example: the signal on the bollard where
-  Wilson Avenue meets Monash Road, at the University of Melbourne, is a crossing, since the service lane 20 m on shows no
-  other signal; Gate 4, where Monash Road meets Swanston Street, stays a stop line of that junction, which shows others.
+  Wilson Avenue meets Monash Road, at the University of Melbourne, is a crossing, since the service lane 20 m on shows
+  no other signal; Gate 4, where Monash Road meets Swanston Street, stays a stop line of that junction, which shows
+  others.
 * **overridden in the settings** - `overrideTrafficSignalKind(osmNodeId, OsmTrafficSignalKind.VEHICLE_SIGNAL,
   CROSSING_SIGNAL or NOT_A_SIGNAL)` on the intersection settings replaces all of the above for one node: it is that kind
   of signal only, or no signal at all, whatever its tags. It also works for a node without signal tags, to add a signal
@@ -180,12 +203,13 @@ The rules live in `OsmTrafficSignalTags`:
 
 #### Junction nodes
 
-A node is a junction node for vehicle signals where three or more links usable by a motorised road mode meet. A crosswalk,
-where footways meet the road, is not one: the road simply continues through it. For crossing signals every parsed link
-counts, footways included, so where a parsed footway crosses the road the crossing node is a junction node of its own.
+A node is a junction node for vehicle signals where three or more links usable by a motorised road mode meet. A
+crosswalk, where footways meet the road, is not one: the road simply continues through it. For crossing signals every
+parsed link counts, footways included, so where a parsed footway crosses the road the crossing node is a junction node
+of its own.
 
-A node where a parsed tram or light rail track crosses the road is a junction node for vehicle signals too. The stop line
-of a vehicle signal before the track is before the track, so a signal stops there rather than at the road junction
+A node where a parsed tram or light rail track crosses the road is a junction node for vehicle signals too. The stop
+line of a vehicle signal before the track is before the track, so a signal stops there rather than at the road junction
 beyond it. Example: on St Kilda Road at High Street, Melbourne, signal 3296124516 stops at the first of the two High
 Street tram tracks it reaches.
 
@@ -242,16 +266,15 @@ First pass, per signal:
    or gives an untagged signal one, for a signal that faces the wrong way. Per direction the signal goes to the first
    eligible junction: one where only service lanes or living streets without signals of their own join is passed over
    when a junction that counts follows within reach.
-5. Signal on a track, cycleway or footway (no road through its node): on a track or cycleway its own way is followed,
-   on a cycleway only along segments that allow bicycles, to the nearest node a road meets. From a tram or light rail
+5. Signal on a track, cycleway or footway (no road through its node): on a track or cycleway its own way is followed, on
+   a cycleway only along segments that allow bicycles, to the nearest node a road meets. From a tram or light rail
    track, within the railway settings' maximum (`setMaximumDistanceTrackSignalToRoadCrossingInMeters`, default 50 m),
    that node becomes a `junction`, car traffic being held there for the tram; from a cycleway, within the crossing
    distance (below), a `crossing`; every segment entering it that a motorised road or rail mode may use an approach.
-   Where the way branches before a road and more than one branch reaches a road within reach, the branching node
-   becomes that intersection instead, with the segment arriving there from the signal as its only approach on a track
-   and none on a cycleway, and no road node joined; a branch reaching no road is not a
-   candidate. With no road in reach the signal is ignored, as is a signal on any other way, such as a footway. No link is
-   broken.
+   Where the way branches before a road and more than one branch reaches a road within reach, the branching node becomes
+   that intersection instead, with the segment arriving there from the signal as its only approach on a track and none
+   on a cycleway, and no road node joined; a branch reaching no road is not a candidate. With no road in reach the
+   signal is ignored, as is a signal on any other way, such as a footway. No link is broken.
 
    ```
              12      13
@@ -276,8 +299,8 @@ Then two checks salvage signals tagged wrongly, each noted to check in OSM:
 
 8. A crossing node without signal tags, the first one a vehicle signal of 4. reaches inside its link, in the direction
    the signal applies to and within the crossing distance (below), is taken as a crossing signal and collected for the
-   third pass. The vehicle signal is the crossing's stop line, the crossing's own signal tags missing. A crossing node is
-   a node tagged `highway=crossing`, or a node where a footway, cycleway, path, bridleway or pedestrian way meets the
+   third pass. The vehicle signal is the crossing's stop line, the crossing's own signal tags missing. A crossing node
+   is a node tagged `highway=crossing`, or a node where a footway, cycleway, path, bridleway or pedestrian way meets the
    road, passing through or ending there, without any crossing tags. Pre-processing reads those ways whether they are
    parsed or not, keeping only their node ids. An outline tagged `area=yes`, such as a plaza's, is no such way: where
    its boundary cuts the road nobody crosses. A node whose kind is overridden in the settings is left as overridden.
@@ -313,8 +336,8 @@ Then two checks salvage signals tagged wrongly, each noted to check in OSM:
 
    Here 32 is dropped. With direction backward, stop sign 33 faces traffic leaving 6 northwards and 32 is kept.
 
-Second pass, per collected vehicle signal, once the signal evidence of every junction is known (a vehicle signal on its node, or
-a vehicle signal on another road reaching it first). First, a direction in which the signal reaches an isolated
+Second pass, per collected vehicle signal, once the signal evidence of every junction is known (a vehicle signal on its
+node, or a vehicle signal on another road reaching it first). First, a direction in which the signal reaches an isolated
 signalised crossing is dropped: the signal is that crossing's stop line, not the junction's. A crossing on the signal's
 own node counts too: a node tagged both a vehicle signal and a crossing, or a vehicle signal where a signalised crossing
 way meets the road. The signal is then that crossing's own signal, held by the crossing's intersection, and counted as
@@ -324,8 +347,7 @@ most likely a signal head on the crossing's far side, or its stop line mapped pa
 check in OSM. A signal without a direction tag is never salvaged: right next to a crossing it is more likely the stop
 line before it, heading for a junction. Example: on Lonsdale Street by Melbourne Central, a signal 4 m past a footway
 crossing no longer makes a driveway 18 m on a signalised junction. A crossing is isolated unless a junction within the
-crossing distance beyond it shows a signal
-other than those along the crossing's own road:
+crossing distance beyond it shows a signal other than those along the crossing's own road:
 * a vehicle signal on its node, or a crossing signal on its node where the road branches;
 * a tram or light rail track meeting the road there, unless the track runs along the crossing's own road: on the same
   OSM way, or on a way of the same name. Example: a side street's track, named after the side street, counts; at the
@@ -358,11 +380,11 @@ junction there. So a side street beside a signalised crossing on the main road d
                                      8                6: side street, showing no other signal
 ```
 
-Here 1 is the stop line of crossing 31, and side street 6 gets nothing. Before that, a signal without a usable
-direction keeps the direction whose first target is nearest: the junction it would be assigned to there, or an
-isolated crossing before it; within 10 m, the junction where the road of higher capacity crosses. A signal with no direction left is counted as such, takes no
-part in the signal evidence and waits for the third pass. When every crossing it stops at is one the third pass
-ignores at the edge of the parsed area (third pass, 1.), it is ignored with them instead. Then:
+Here 1 is the stop line of crossing 31, and side street 6 gets nothing. Before that, a signal without a usable direction
+keeps the direction whose first target is nearest: the junction it would be assigned to there, or an isolated crossing
+before it; within 10 m, the junction where the road of higher capacity crosses. A signal with no direction left is
+counted as such, takes no part in the signal evidence and waits for the third pass. When every crossing it stops at is
+one the third pass ignores at the edge of the parsed area (third pass, 1.), it is ignored with them instead. Then:
 
 1. The junction ahead: in each direction, the segment arriving at the first junction reached becomes its approach. A
    junction where only service lanes or living streets of lower capacity join, with no signals of its own, is passed
@@ -424,9 +446,9 @@ Third pass:
    ```
 
    Otherwise it is an isolated crossing (4.).
-2. Per collected vehicle signal without a junction ahead, all before any of them becomes a crossing, so the result does not
-   depend on their order: when a signalised crossing lies ahead along the road within the crossing distance, the signal
-   is the stop line of that crossing, and the segment arriving there carries it; it makes no crossing of its own.
+2. Per collected vehicle signal without a junction ahead, all before any of them becomes a crossing, so the result does
+   not depend on their order: when a signalised crossing lies ahead along the road within the crossing distance, the
+   signal is the stop line of that crossing, and the segment arriving there carries it; it makes no crossing of its own.
 3. Of the remaining vehicle signals, one outside the parsed area (on a way running out of it), or inside it within the
    maximum distance of its edge, is ignored: the junction it controls is likely cut off. So is one within the crossing
    distance of a crossing ignored at the edge (1.), as the crow flies: it is likely that crossing's stop line. The
@@ -516,14 +538,14 @@ What consolidation does (PLANit's `IntersectionConsolidator`, next to the layer 
    signalised crossing, or into the node of a signal where no road or rail passes, becomes an internal segment with a
    signal.
 6. A road entering a signalised junction without being an approach, not on a slip lane, is traced back against the
-   traffic, within 80 m, to the first signalised junction within the reach of step 4 plus 15 m. That junction is
-   pulled in with the road between them, since the missing signal most likely sits there; the further 15 m apply
-   along that road only. Step 4 then runs again, this repeats until nothing more is pulled in, and the intersections
-   that grew by pulling in a junction make internal the links now reached only through them, such as a road leaving
-   one junction and coming back into the other, and join the nodes they now enclose. Road segments entering a
-   signalised junction that are still not
-   approaches become approaches without a signal of their own, so movements are stored from them too. Each is recorded as on a slip lane, which often has no signal, or not:
-   a road entering a signalised junction without a signal is unusual, so a signal may be missing from OSM.
+   traffic, within 80 m, to the first signalised junction within the reach of step 4 plus 15 m. That junction is pulled
+   in with the road between them, since the missing signal most likely sits there; the further 15 m apply along that
+   road only. Step 4 then runs again, this repeats until nothing more is pulled in, and the intersections that grew by
+   pulling in a junction make internal the links now reached only through them, such as a road leaving one junction and
+   coming back into the other, and join the nodes they now enclose. Road segments entering a signalised junction that
+   are still not approaches become approaches without a signal of their own, so movements are stored from them too. Each
+   is recorded as on a slip lane, which often has no signal, or not: a road entering a signalised junction without a
+   signal is unusual, so a signal may be missing from OSM.
 7. Each spatial intersection stores every movement through it: from each approach to each exit its internal
    segments connect for a motorised road or rail mode, with its length. So a road approach gives no movement onto a
    footway, though pedestrians may walk it. With `IntersectionConsolidatorSettings.setIncludeActiveModesInMovements`
@@ -619,10 +641,11 @@ What happens is recorded where it is decided, in two stages, and logged at the e
   per crossing signal, as a share of the crossing signals, a node with both kinds counted in both; then the notes
   recorded alongside an outcome (e.g. a crossing isolated past a junction showing no other signal, an unrecognised
   direction, a vehicle signal for both directions between junctions taken as a crossing signal, a crossing node without
-  signal tags right after a vehicle signal taken as signalised, a node where a footway or cycleway meets the road without
-  crossing tags right after a vehicle signal taken as signalised, to check in OSM), as counts with a sample of their ids.
-  A crossing signal dropped before a stop or give way sign is one of the crossing signal outcomes. For vehicle signals
-  left as isolated crossings, a distribution of how far along the road the nearest junction is, up to 200 m, follows.
+  signal tags right after a vehicle signal taken as signalised, a node where a footway or cycleway meets the road
+  without crossing tags right after a vehicle signal taken as signalised, to check in OSM), as counts with a sample of
+  their ids. A crossing signal dropped before a stop or give way sign is one of the crossing signal outcomes. For
+  vehicle signals left as isolated crossings, a distribution of how far along the road the nearest junction is, up to
+  200 m, follows.
 * **PLANit intersections** (`OsmPlanitEntityDiagnostics`, `OsmPlanitEntityIssue`) - the intersections and approaches
   created, and their issues: an intersection lost when pruning removed all its approaches (read from the clean-up's
   result), and an intersection removed for having no approach a motorised road or rail mode can use. With
@@ -636,7 +659,43 @@ What happens is recorded where it is decided, in two stages, and logged at the e
 
 The rules above are covered scenario by scenario in `OsmTrafficSignalsTest`, `OsmTrafficSignalIntegratorTest`,
 `OsmIntersectionConsolidationTest` and `OsmTurnRestrictionModesTest`, each hand-made `.osm` file under
-`src/test/resources/osm/traffic-signals/` drawn in the test. Consolidation's own rules are tested in PLANit's `IntersectionConsolidationTest`.
+`src/test/resources/osm/traffic-signals/` drawn in the test. Consolidation's own rules are tested in PLANit's
+`IntersectionConsolidationTest`.
+
+### Toll roads
+
+When the toll road parser is active (`activateParser(true)`; inactive by default, so a read gives the network it gave
+before), the network reader turns the OSM ways tagged with a toll into toll roads of the layer. Its settings sit on the
+toll road settings of the reader settings, `getTollRoadSettings()`, as the intersection settings do. OSM tags the toll
+on each way, while a toll road is the whole road, so the reader joins the tolled ways of each road into one toll road
+and gives it the modes that pay there. A toll road says who pays, not how much.
+
+#### Who pays
+
+Who pays on a tolled way, the layer's modes that pay there, comes from its toll tags
+(`OsmNetworkLayerModeConversion.findPricedModeSelection`):
+
+* For each OSM road mode the most specific toll key naming it decides, as OSM's access tags intend: the mode's own key
+  `toll:<mode>`, else the key of the category holding it with the fewest vehicles, so `toll:psv` before
+  `toll:motor_vehicle` before `toll:vehicle` (`OsmModeUtils.findValueOfMostSpecificPrefixedKeyByOsmRoadMode`). With
+  `toll:motor_vehicle=yes` and `toll:motorcycle=no`, motorcycles do not pay and the other motor vehicles do.
+* The OSM modes given yes and given no map to the layer's modes as access tags do; a vehicle with no mode in the layer
+  is left out. Where vehicles mapped to one mode disagree, such as `toll:bus=no` with `toll:coach=yes`, both mapped to
+  bus, the mode pays, with a warning naming the way and the mode, so a toll road does not let it through free.
+* A mode pays by default when it is motorised and not public transport, active or emergency: cars, motorcycles, goods
+  vehicles and taxis do, buses, bicycles and pedestrians do not. The road modes allowed are the layer's road modes that
+  any link segment of the way allows. The first row that fits decides:
+
+| Tags | Way | Who pays |
+|---|---|---|
+| `toll:<vehicle>=yes` without `toll=yes` | any | the modes given yes, by name |
+| `toll=yes` | a ferry carrying road vehicles | the road modes allowed and those given yes, less those given no, by name; the ferry mode is not a road mode, so it never pays |
+| `toll=yes` | a highway where no road mode allowed pays by default and is not given no, such as a ramp for buses only or a footbridge | the road modes allowed and those given yes, less those given no, by name |
+| `toll=yes` with a yes for a mode that does not pay by default, such as `toll:bicycle=yes` | a highway | the road modes allowed that pay by default and those given yes, less those given no, by name |
+| `toll=yes` with a no, such as `toll:motorcycle=no` | a highway | the modes that pay by default, less those given no, which are exempted |
+| `toll=yes` only | a highway | not given, so the modes that pay by default pay |
+
+A way left with no mode that pays, such as `toll:hgv=yes` in a layer without heavy goods vehicles, is not tolled.
 
 ### PLANit infrastructure layers
 
@@ -685,11 +744,13 @@ we significantly reduce the required memory footprint. In the next sections we d
 handlers (each responsible for one pass across the OSM file) does and why in more detail, but in general this 
 is what they do:
 
-* [Pass 1 - preprocessing](#pass-1-preprocessing): No PLANit entities are created yet, only preparation  by flagging some special 
+* [Pass 1 - preprocessing](#pass-1-preprocessing): No PLANit entities are created yet, only preparation by flagging some
+  special
 * cases.
 * [Pass 2 - main](#pass-2-main): Create transfer zones where possible (platforms, poles), create transfer zone groups, 
 * postpone parsing of OSM stations, stop_positions
-* [Pass 3 - postprocessing](#pass-3-postprocessing): create connectoids (stop_positions) and process stations (resulting in nothing, 
+* [Pass 3 - postprocessing](#pass-3-postprocessing): create connectoids (stop_positions) and process stations (resulting
+  in nothing,
 * transfer zone and/or connectoids)
 
 ### Pass 1 Preprocessing
@@ -828,22 +889,21 @@ This processing is done utilising the same methods as already described for crea
 `stop_area` (via `findTransferZonesForStopPosition()`) , the only difference being that the matching against 
 reference or names is not done by the group it belongs to (there is no group), otherwise it is identical.
 
-**incomplete transfer zones**
-finally we process all transfer zones that were creataed but where never matched against a `stop_position` 
-via `processIncompleteTransferZone()`. This is typically a sizeable number due to the implicit nature and/or 
-complete absence of stop_positions in OSM, especially in the Ptv1 tagging scheme. Similar to stations, we 
-attempt to identify existing closeby links (via `findModeDistanceCompatibleStopLocationLinksForWaitingArea()`) 
-as eligible locations for a stop_position that  - even though not explicitly present - implicitly is assumed to 
-exist. From the found links (if any), the most likely one is selected if there are more than one via 
-`findMostAppropriateVehicleStopConnectoidLinkForWaitingArea()`. We find the closest one as well as the other links 
-that are close by to the closest link. This contingency is needed because OSM dictates the closest node to use, but PLANit 
-requires a link segment to match. since the closest node can provide access to multiple link segments, all equally 
-close, or almost equal, this buffer distance is needed to perform futher filtering. If multiple options remain the 
-close by links are filtered based on being compatible in terms of the driving direction (if transfer zone is not rail 
-based) via `findDrivingDirectionCompatibleLinks()`. For the remaining links it is checked if a valid stop location 
-can be created and from those that remain an option the most important road type is selected (the assumption being 
-that stops are generally located for main roads rather than small roads). If after all this still multiple options 
-remain, the closest one is selected definitively.
+**incomplete transfer zones** finally we process all transfer zones that were creataed but where never matched against a
+`stop_position` via `processIncompleteTransferZone()`. This is typically a sizeable number due to the implicit nature
+and/or complete absence of stop_positions in OSM, especially in the Ptv1 tagging scheme. Similar to stations, we attempt
+to identify existing closeby links (via `findModeDistanceCompatibleStopLocationLinksForWaitingArea()`) as eligible
+locations for a stop_position that - even though not explicitly present - implicitly is assumed to exist. From the found
+links (if any), the most likely one is selected if there are more than one via
+`findMostAppropriateVehicleStopConnectoidLinkForWaitingArea()`. We find the closest one as well as the other links that
+are close by to the closest link. This contingency is needed because OSM dictates the closest node to use, but PLANit
+requires a link segment to match. since the closest node can provide access to multiple link segments, all equally
+close, or almost equal, this buffer distance is needed to perform futher filtering. If multiple options remain the close
+by links are filtered based on being compatible in terms of the driving direction (if transfer zone is not rail based)
+via `findDrivingDirectionCompatibleLinks()`. For the remaining links it is checked if a valid stop location can be
+created and from those that remain an option the most important road type is selected (the assumption being that stops
+are generally located for main roads rather than small roads). If after all this still multiple options remain, the
+closest one is selected definitively.
 
 The connectoids on the selected link  are then created ideally on an existing OSM node if close enough, otherwise a 
 new node location is inserted and the link is broken in the location of the created connectoid (virtual stop_position).
