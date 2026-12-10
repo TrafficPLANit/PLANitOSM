@@ -346,6 +346,13 @@ public class OsmNetworkReaderYamlKeyedSettingsTest {
     assertEquals(30, settings.getRailwaySettings().getMaximumDistanceTrackSignalToRoadCrossingMeters());
   }
 
+  /** Ignoring oneway on train and metro tracks reads back: on here, off by default */
+  @Test
+  public void ignoreOneWayOnTrainAndMetroTracksReadsBack() {
+    var settings = fromNetworkSection("  railway:\n    ignoreOneWayOnTrainAndMetroTracks: true\n");
+    assertTrue(settings.getRailwaySettings().isIgnoreOneWayOnTrainAndMetroTracks());
+  }
+
   /** A whole list of types replaces the defaults of its family: here highway, railway and waterway */
   @Test
   public void typesListReplacesTheDefaults() {
@@ -668,6 +675,26 @@ public class OsmNetworkReaderYamlKeyedSettingsTest {
   @Test
   public void invalidOsmNodeIdToExcludeFromCollapseIsRefused() {
     assertOneValueRefused("  intersections:\n    intersectionCollapser:\n      osmNodeIdsExcludedFromCollapse: [0]\n");
+  }
+
+  /**
+   * The toll road settings are inactive with 1500 m by default; both keys read back from a file, away from their
+   * defaults, the parser active also as the network reader settings answer it; a reset puts both back
+   */
+  @Test
+  public void tollRoadSettingsReadBackAndReset() {
+    var defaults = new OsmNetworkReaderSettings();
+    var settings = fromNetworkSection("  tollRoads:\n    active: true\n    tollRoadLengthWarningMeters: 800\n");
+
+    assertFalse(defaults.isTollRoadParserActive());
+    assertEquals(1500, defaults.getTollRoadSettings().getTollRoadLengthWarningMeters());
+    assertTrue(settings.getTollRoadSettings().isParserActive());
+    assertTrue(settings.isTollRoadParserActive());
+    assertEquals(800, settings.getTollRoadSettings().getTollRoadLengthWarningMeters());
+
+    settings.reset();
+    assertFalse(settings.isTollRoadParserActive());
+    assertEquals(1500, settings.getTollRoadSettings().getTollRoadLengthWarningMeters());
   }
 
   /** Deactivating every way type at once leaves no type of any family, waterway types included */

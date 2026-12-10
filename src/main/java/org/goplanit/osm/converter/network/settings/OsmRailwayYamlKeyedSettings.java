@@ -36,6 +36,9 @@ public abstract class OsmRailwayYamlKeyedSettings extends OsmWaySettings {
   /** see {@link #setMaximumDistanceTrackSignalToRoadCrossingMeters(double)} */
   private double maximumDistanceTrackSignalToRoadCrossingMeters = DEFAULT_MAX_TRACK_SIGNAL_TO_ROAD_CROSSING_DISTANCE_M;
 
+  /** see {@link #setIgnoreOneWayOnTrainAndMetroTracks(boolean)} */
+  private boolean ignoreOneWayOnTrainAndMetroTracks = DEFAULT_IGNORE_ONE_WAY_ON_TRAIN_AND_METRO_TRACKS;
+
   /**
    * Constructor
    *
@@ -50,6 +53,9 @@ public abstract class OsmRailwayYamlKeyedSettings extends OsmWaySettings {
 
   /** default maximum distance from a traffic signal on a tram or light rail track to the road it crosses, in metres */
   public static final double DEFAULT_MAX_TRACK_SIGNAL_TO_ROAD_CROSSING_DISTANCE_M = 50;
+
+  /** default for reading train and metro track tagged oneway as two-way: no, oneway is honoured */
+  public static final boolean DEFAULT_IGNORE_ONE_WAY_ON_TRAIN_AND_METRO_TRACKS = false;
 
   /**
    * Choose to not parse the given railway type, e.g. railway=rail.
@@ -212,6 +218,29 @@ public abstract class OsmRailwayYamlKeyedSettings extends OsmWaySettings {
     this.maximumDistanceTrackSignalToRoadCrossingMeters = distanceMeters;
   }
 
+  /** Whether train and metro track tagged oneway is read as two-way
+   *
+   * @return flag value
+   */
+  @SettingsRead(key = "ignoreOneWayOnTrainAndMetroTracks")
+  public boolean isIgnoreOneWayOnTrainAndMetroTracks() {
+    return ignoreOneWayOnTrainAndMetroTracks;
+  }
+
+  /** Choose whether train and metro track tagged oneway is read as two-way. By default oneway is honoured, as OSM
+   * intends: a track used both ways in turn is tagged oneway=alternating, or carries no oneway tag. Ignoring it suits
+   * services whose stops cover a station rather than a platform, such as GTFS stops at station level, whose trains
+   * would otherwise not reach every platform they stop at. Track used by tram or light rail keeps its oneway tag
+   *
+   * @param flag when true oneway is ignored on train and metro track, when false it is honoured
+   */
+  @SettingsWrite(key = "ignoreOneWayOnTrainAndMetroTracks", level = SettingsKeyLevel.UNCOMMON,
+      description = "Read train and metro track tagged oneway as two-way, as when the stops of the services cover a " +
+          "station rather than a platform")
+  public void setIgnoreOneWayOnTrainAndMetroTracks(boolean flag) {
+    this.ignoreOneWayOnTrainAndMetroTracks = flag;
+  }
+
   /**
    * {@inheritDoc}
    */
@@ -221,5 +250,7 @@ public abstract class OsmRailwayYamlKeyedSettings extends OsmWaySettings {
     super.logSettings(level);
     LOGGER.info(LoggingUtils.settingsValue("Maximum track signal to road crossing distance (m)",
         getMaximumDistanceTrackSignalToRoadCrossingMeters(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Ignore oneway on train and metro tracks",
+        isIgnoreOneWayOnTrainAndMetroTracks(), level));
   }
 }
