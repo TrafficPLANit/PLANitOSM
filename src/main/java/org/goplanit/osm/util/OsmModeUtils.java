@@ -1,6 +1,7 @@
 package org.goplanit.osm.util;
 
 import java.util.*;
+import java.util.function.UnaryOperator;
 import java.util.logging.Logger;
 
 import org.goplanit.osm.tags.*;
@@ -9,8 +10,17 @@ import org.goplanit.utils.mode.Mode;
 import org.goplanit.utils.mode.PredefinedModeType;
 
 /**
- * Utilities in relation to parsing OSM modes when constructing a PLANit model from it. All utility methods are static in that they do not require
- * any additional information regarding the configuration of the OSM reader, i.e., only generic utilities regarding OSM modes are included here.
+ * Utilities in relation to parsing OSM modes when constructing a PLANit model from it. All utility methods are static
+ * in that they do not require any additional information regarding the configuration of the OSM reader, i.e., only
+ * generic utilities regarding OSM modes are included here.
+ * <p>
+ * OSM names the vehicles a tag is for in its keys and values: a vehicle's own key such as {@code bus=designated}, the
+ * key of a category of vehicles such as {@code motor_vehicle=no}, either with a prefix or postfix such as
+ * {@code toll:hgv=yes} or {@code bus:forward=no}, and the modes a public transport stop is for. These utilities read
+ * them into OSM mode names, so every reader asks one place which vehicles a tag gives a value, the most specific key
+ * deciding each vehicle as OSM intends: on a road tagged {@code motor_vehicle=no} and {@code bus=designated}, buses
+ * may drive and cars may not
+ * </p>
  * 
  * @author markr
  *
@@ -24,9 +34,11 @@ public class OsmModeUtils {
   private OsmModeUtils(){}
  
   
-  /** Collect all OSM modes with either {@code preFix:<OSM mode name>=} or {@code postFix:<OSM mode name>= any of the modeAccessValueTags that are passed in}. 
-   * Note that the actual value of the tags will be stripped from special characters to make it more universal to match the pre-specified mode 
-   * access value tags that we expect to be passed in.
+  /** Collect all OSM road modes whose most specific key with the prefix or postfix, {@code preFix:<OSM mode name>} or
+   * {@code <OSM mode name>:postFix}, or that of the smallest category holding the mode, has any of the
+   * modeAccessValueTags that are passed in, see {@link #findOsmRoadModesWithValueTagAndVehicleCount}. Note that the
+   * actual value of the tags will be stripped from special characters to make it more universal to match the
+   * pre-specified mode access value tags that we expect to be passed in.
    * 
    * @param isPrefix when true prefix applied, when false, postfix
    * @param alteration, the post or prefix alteration of the mode key
@@ -36,46 +48,14 @@ public class OsmModeUtils {
    */    
   protected static Set<String> getPrefixedOrPostfixedOsmRoadModesWithValueTag(
           boolean isPrefix, String alteration, Map<String, String> tags, final String... modeAccessValueTags) {
-    Set<String> foundModes = new HashSet<String>();    
-    
-    /* osm modes extracted from road mode category */
-    Collection<String> roadModeCategories = OsmRoadModeCategoryTags.getRoadModeCategories();
-    for(String roadModeCategory : roadModeCategories) {
-      String compositeKey =
-              isPrefix ? OsmTagUtils.createCompositeOsmKey(alteration, roadModeCategory) :
-                      OsmTagUtils.createCompositeOsmKey(roadModeCategory, alteration);
-      if(tags.containsKey(compositeKey)) {
-        String valueTag =
-                tags.get(compositeKey).replaceAll(OsmTagUtils.VALUETAG_SPECIALCHAR_STRIP_REGEX, "");
-        for (String modeAccessValueTag : modeAccessValueTags) {
-          if (modeAccessValueTag.equals(valueTag)) {
-            foundModes.addAll(OsmRoadModeCategoryTags.getRoadModesByCategory(roadModeCategory));
-          }
-        }
-      }
-    }
-    
-    /* osm road mode */
-    Collection<String> roadModes = OsmRoadModeTags.getSupportedRoadModeTags();
-    for(String roadMode : roadModes) {
-      String compositeKey = isPrefix ?
-              OsmTagUtils.createCompositeOsmKey(alteration, roadMode) :
-              OsmTagUtils.createCompositeOsmKey(roadMode, alteration);
-      if(tags.containsKey(compositeKey)){
-        String valueTag =
-                tags.get(compositeKey).replaceAll(OsmTagUtils.VALUETAG_SPECIALCHAR_STRIP_REGEX, "");
-        for (String modeAccessValueTag : modeAccessValueTags) {
-          if (modeAccessValueTag.equals(valueTag)) {
-            foundModes.add(roadMode);
-          }
-        }
-      }
-    }    
-    return foundModes;
+    return new HashSet<>(
+        findOsmRoadModesWithValueTagAndVehicleCount(isPrefix, alteration, tags, modeAccessValueTags).keySet());
   }   
   
-  /** Collect all OSM modes with {@code key=<OSM mode name>} value=the access value tags that are passed in and available from the supported modes (also passed in). 
-   * Note that the actual value of the tags will be stripped from special characters to make it more universal to match the pre-specified mode access value tags that we expect to be passed in
+  /** Collect all OSM modes with {@code key=<OSM mode name>} value=the access value tags that are passed in and
+   * available from the supported modes (also passed in). Note that the actual value of the tags will be stripped from
+   * special characters to make it more universal to match the pre-specified mode access value tags that we expect to be
+   * passed in
    * 
    * @param tags to find explicitly included/excluded (planit) modes from
    * @param supportedOsmModes supportedOsmModes to filer on 
@@ -100,9 +80,10 @@ public class OsmModeUtils {
     return foundModes;
   }  
   
-  /** Collect the OSM modes that are deemed eligible for this entity (platform, station, halt, etc.). A mode is eligible when
-   * marked as yes, e.g. ferry=yes, or when none are marked explicitly we assume the the default (if provided). When modes are marked
-   * as non-accessible, they are removed from the explicitly included modes. We use a selected set of supported modes passed in to select from 
+  /** Collect the OSM modes that are deemed eligible for this entity (platform, station, halt, etc.). A mode is eligible
+   * when marked as yes, e.g. ferry=yes, or when none are marked explicitly we assume the the default (if provided).
+   * When modes are marked as non-accessible, they are removed from the explicitly included modes. We use a selected set
+   * of supported modes passed in to select from
    * 
    * @param tags related to the node
    * @param selectableOsmModes to choose from
@@ -179,8 +160,9 @@ public class OsmModeUtils {
     return getPrefixedOrPostfixedOsmRoadModesWithValueTag(false, postFix, tags, modeAccessValueTags);
   }  
   
-  /** collect all OSM modes with {@code key=preFix:<OSM mode name>= any of the modeAccessValueTags} that are passed in. Note that the actual value of the tags will be stripped from special characters
-   * to make it more universal to match the pre-specified mode access value tags that we expect to be passed in
+  /** collect all OSM modes with {@code key=preFix:<OSM mode name>= any of the modeAccessValueTags} that are passed in.
+   * Note that the actual value of the tags will be stripped from special characters to make it more universal to match
+   * the pre-specified mode access value tags that we expect to be passed in
    * 
    * @param prefix considered
    * @param tags to find explicitly included/excluded (planit) modes from
@@ -192,10 +174,56 @@ public class OsmModeUtils {
     return getPrefixedOrPostfixedOsmRoadModesWithValueTag(true, prefix, tags, modeAccessValueTags);
   }
   
+  /** Find the OSM road modes whose most specific key of a kind has any of the values given, each with the number of
+   * vehicles that key names. The keys of a kind are those of the modes and of their categories with the same prefix
+   * or postfix, such as {@code toll:motorcycle} and {@code toll:motor_vehicle}, or without one, such as
+   * {@code motorcycle} and {@code motor_vehicle}. The most specific key of a mode is its own key, else the key of the
+   * category holding it with the fewest vehicles, so {@code psv} before {@code motor_vehicle} before {@code vehicle},
+   * as OSM's access tags intend: for {@code motor_vehicle=no} with {@code bus=designated}, bus has the value designated
+   * and motorcar the value no.
+   * <p>
+   * A key names one vehicle when it is the mode's own key and the vehicles of its category otherwise. A tag naming
+   * fewer vehicles is more specific, which lets the access conversion order tags of different kinds, such as
+   * {@code vehicle=no} against a cycle lane, by the same rule. Values are stripped of special characters before they
+   * are compared, as access values are
+   * </p>
+   *
+   * @param isPrefix when true the alteration is a prefix, otherwise a postfix
+   * @param alteration the prefix or postfix of the keys, such as toll or forward, null for keys without one
+   * @param tags to find the keys in
+   * @param modeAccessValueTags the values to find
+   * @return the number of vehicles the most specific key names, per OSM road mode whose most specific key has one of
+   * the values
+   */
+  public static Map<String, Integer> findOsmRoadModesWithValueTagAndVehicleCount(
+      boolean isPrefix, String alteration, Map<String, String> tags, final String... modeAccessValueTags) {
+    UnaryOperator<String> keyOf = modeOrCategory -> isPrefix ?
+        OsmTagUtils.createCompositeOsmKey(alteration, modeOrCategory) :
+        OsmTagUtils.createCompositeOsmKey(modeOrCategory, alteration);
+    var valueTags = Arrays.asList(modeAccessValueTags);
+    var vehicleCountByOsmRoadMode = new HashMap<String, Integer>();
+    for (var osmRoadMode : OsmRoadModeTags.getSupportedRoadModeTags()) {
+      var categories = OsmRoadModeCategoryTags.getRoadModeCategoriesByMode(osmRoadMode);
+      String mostSpecific = osmRoadMode;
+      if (!tags.containsKey(keyOf.apply(osmRoadMode))) {
+        mostSpecific = categories == null ? null : categories.stream()
+            .filter(category -> tags.containsKey(keyOf.apply(category)))
+            .min(Comparator.comparingInt(category -> OsmRoadModeCategoryTags.getRoadModesByCategory(category).size()))
+            .orElse(null);
+      }
+      if (mostSpecific != null && valueTags.contains(
+          tags.get(keyOf.apply(mostSpecific)).replaceAll(OsmTagUtils.VALUETAG_SPECIALCHAR_STRIP_REGEX, ""))) {
+        vehicleCountByOsmRoadMode.put(
+            osmRoadMode, OsmRoadModeCategoryTags.getRoadModesOfModeOrCategory(mostSpecific).size());
+      }
+    }
+    return vehicleCountByOsmRoadMode;
+  }
   
-  /** Collect the water modes that are deemed eligible for this entity (platform, station, halt, etc.). A mode is eligible when
-   * marked as yes, e.g. ferry=yes, or when none are marked explicitly we assume the the default (if provided). When modes are marked
-   * as non-accessible, they are removed from the explicitly included modes. 
+  
+  /** Collect the water modes that are deemed eligible for this entity (platform, station, halt, etc.). A mode is
+   * eligible when marked as yes, e.g. ferry=yes, or when none are marked explicitly we assume the the default (if
+   * provided). When modes are marked as non-accessible, they are removed from the explicitly included modes.
    * 
    * @param tags related to the node
    * @param defaultOsmMode used when no explicit modes can be found (can be null)
@@ -203,23 +231,23 @@ public class OsmModeUtils {
    */
   public static Set<String> collectEligibleOsmWaterModesOnPtOsmEntity(
           Map<String, String> tags, String defaultOsmMode) {
-    return collectEligibleOsmModesOnPtOsmEntity(tags, OsmWaterModeTags.getSupportedWaterModeTags(), defaultOsmMode);       
+    return collectEligibleOsmModesOnPtOsmEntity(tags, OsmWaterModeTags.getSupportedWaterModeTags(), defaultOsmMode);
   }
   
-  /** Collect the rail modes that are deemed eligible for this node (platform, station, halt, etc.). A mode is eligible when
-   * marked as yes, e.g. subway=yes, or when none are marked explicitly we assume the default (if provided) 
+  /** Collect the rail modes that are deemed eligible for this node (platform, station, halt, etc.). A mode is eligible
+   * when marked as yes, e.g. subway=yes, or when none are marked explicitly we assume the default (if provided)
    * 
    * @param tags related to the node
    * @param defaultOsmMode used when no explicit modes can be found (can be null)
    * @return list of eligible osm modes, can be empty if no modes are found and default is null
    */
-  public static Set<String> collectEligibleOsmRailModesOnPtOsmEntity(Map<String, String> tags, String defaultOsmMode) {    
-    return collectEligibleOsmModesOnPtOsmEntity(tags, OsmRailModeTags.getSupportedRailModeTags(), defaultOsmMode);       
+  public static Set<String> collectEligibleOsmRailModesOnPtOsmEntity(Map<String, String> tags, String defaultOsmMode) {
+    return collectEligibleOsmModesOnPtOsmEntity(tags, OsmRailModeTags.getSupportedRailModeTags(), defaultOsmMode);
   }       
   
-  /** Collect the rail modes that are deemed eligible for this entity (platform, station, halt, etc.). A mode is eligible when
-   * marked as yes, e.g. bus=yes, or when none are marked explicitly we assume the the default (if provided). When modes are marked
-   * as non-accessible, they are removed from the explicitly included modes. 
+  /** Collect the rail modes that are deemed eligible for this entity (platform, station, halt, etc.). A mode is
+   * eligible when marked as yes, e.g. bus=yes, or when none are marked explicitly we assume the the default (if
+   * provided). When modes are marked as non-accessible, they are removed from the explicitly included modes.
    * 
    * @param osmEntityId to use
    * @param tags related to the node
@@ -303,8 +331,9 @@ public class OsmModeUtils {
   }
   
 
-  /** Collect the public transport modes that are deemed eligible for this node (platform, station, halt, etc.). A mode is eligible when
-   * marked as yes, e.g. subway=yes, or when none are marked explicitly we assume the default (if provided). 
+  /** Collect the public transport modes that are deemed eligible for this node (platform, station, halt, etc.). A mode
+   * is eligible when marked as yes, e.g. subway=yes, or when none are marked explicitly we assume the default (if
+   * provided).
    * 
    * @param osmPtEntityId to use
    * @param tags related to the node
@@ -325,7 +354,8 @@ public class OsmModeUtils {
     return eligibleOsmPtModes; 
   }  
   
-  /** If the tags contain Ptv1 related tagging, we use it to identify the most likely mode that is expected to be supported,
+  /** If the tags contain Ptv1 related tagging, we use it to identify the most likely mode that is expected to be
+   * supported,
    * <ul>
    * <li>highway=bus_stop gives bus</li>
    * <li>highway=station gives bus</li>
@@ -426,7 +456,8 @@ public class OsmModeUtils {
       }
 
     }else if(!suppressWarning){
-      LOGGER.warning(String.format("Unable to extract expected OSM mode from OSM entity %d (Ptv1), potential incomplete tagging, tags(%s)",
+      LOGGER.warning(String.format(
+          "Unable to extract expected OSM mode from OSM entity %d (Ptv1), potential incomplete tagging, tags(%s)",
           osmId, tags));
     }
 
@@ -453,7 +484,8 @@ public class OsmModeUtils {
    *  
    * @param osmModesToCheck the modes to check
    * @param referenceOsmModes modes to check against
-   * @param allowPseudoMatches when true, we consider all road modes compatible, i.e., bus is compatible with car, train is compatible with tram, etc., when false only exact matches are accepted
+   * @param allowPseudoMatches when true, we consider all road modes compatible, i.e., bus is compatible with car, train
+   * is compatible with tram, etc., when false only exact matches are accepted
    * @return compatible modes found
    */
   public static Collection<String> extractCompatibleOsmModes(

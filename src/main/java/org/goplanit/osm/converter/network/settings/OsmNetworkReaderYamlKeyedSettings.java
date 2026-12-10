@@ -10,7 +10,9 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 import org.goplanit.converter.utils.ProjectedBoundingAreaHelper;
+import org.goplanit.osm.converter.network.intersection.OsmIntersectionSettings;
 import org.goplanit.osm.converter.network.settings.override.OsmWayLaneOverride;
+import org.goplanit.osm.converter.network.tollroad.OsmTollRoadSettings;
 import org.goplanit.osm.converter.settings.OsmReaderSettings;
 import org.goplanit.osm.defaults.OsmLaneDefaults;
 import org.goplanit.osm.defaults.OsmModeAccessDefaultsByCountry;
@@ -62,6 +64,9 @@ public abstract class OsmNetworkReaderYamlKeyedSettings extends OsmReaderSetting
 
   /** all settings specific to parsing intersections from OSM traffic signals */
   private final OsmIntersectionSettings osmIntersectionSettings = new OsmIntersectionSettings();
+
+  /** see {@link #getTollRoadSettings()} */
+  private final OsmTollRoadSettings osmTollRoadSettings = new OsmTollRoadSettings();
 
   /** see {@link #getLaneDefaults()}, made again by a reset */
   private OsmLaneDefaults laneDefaults = new OsmLaneDefaults();
@@ -145,8 +150,8 @@ public abstract class OsmNetworkReaderYamlKeyedSettings extends OsmReaderSetting
   }
 
   /**
-   * Log the highway, railway, waterway and intersection settings these settings hold, each in a section of its own,
-   * so that settings extending these can log what they add before the sections
+   * Log the highway, railway, waterway, intersection and toll road settings these settings hold, each in a section of
+   * its own, so that settings extending these can log what they add before the sections
    *
    * @param level indentation level of these settings, the sections one deeper
    */
@@ -159,6 +164,8 @@ public abstract class OsmNetworkReaderYamlKeyedSettings extends OsmReaderSetting
     getWaterwaySettings().logSettings(level + 1);
     LOGGER.info(LoggingUtils.settingsSection("Intersections", level + 1));
     getIntersectionSettings().logSettings(level + 1);
+    LOGGER.info(LoggingUtils.settingsSection("Toll roads", level + 1));
+    getTollRoadSettings().logSettings(level + 1);
   }
 
   /** by default we always consolidate functionally equivalent OSM types into a single PLANit link segment type */
@@ -370,7 +377,8 @@ public abstract class OsmNetworkReaderYamlKeyedSettings extends OsmReaderSetting
   /**
    * Classify an OSM access value tag, overriding how it would be treated by default. For example, classifying
    * {@code private} as positive keeps the mode access of ways tagged {@code access=private} instead of removing every
-   * mode. That is often wanted, as such ways are formally restricted but generally still traversable in practice.
+   * mode but the rail modes, which an access value never removes. That is often wanted, as such ways are formally
+   * restricted but generally still traversable in practice.
    * <p>
    * A value can only carry one classification, so classifying it replaces any earlier choice for that value.
    * Values that are not recognised OSM access values are accepted, but a warning is logged since their effect
@@ -528,6 +536,16 @@ public abstract class OsmNetworkReaderYamlKeyedSettings extends OsmReaderSetting
     return osmIntersectionSettings;
   }
 
+  /** The settings of parsing toll roads from the toll tags of the ways
+   *
+   * @return the toll road settings
+   */
+  @SettingsSection(key = "tollRoads", level = SettingsKeyLevel.STANDARD, description =
+      "Parsing toll roads: the tolled ways of each road joined into one toll road, with the modes that pay")
+  public OsmTollRoadSettings getTollRoadSettings() {
+    return osmTollRoadSettings;
+  }
+
   /** The lane defaults, used where the tags of a way give no lanes
    *
    * @return the lanes by highway type, and per direction of railways and waterways
@@ -663,7 +681,7 @@ public abstract class OsmNetworkReaderYamlKeyedSettings extends OsmReaderSetting
   /**
    * Put every key back to its default for the country, which a reset keeps as only a constructor sets it. The highway,
    * railway and waterway settings and the lane defaults are made again, as the constructor makes them; the
-   * intersection settings reset themselves
+   * intersection and toll road settings reset themselves
    */
   @Override
   public void reset() {
@@ -671,6 +689,7 @@ public abstract class OsmNetworkReaderYamlKeyedSettings extends OsmReaderSetting
     createWaySettings(getCountryName());
     this.laneDefaults = new OsmLaneDefaults();
     osmIntersectionSettings.reset();
+    osmTollRoadSettings.reset();
     newOsmWayTypes.clear();
     osmWayLaneOverrides.clear();
     osmWaysExcludedFromParsing.clear();

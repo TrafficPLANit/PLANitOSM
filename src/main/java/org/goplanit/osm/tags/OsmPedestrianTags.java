@@ -6,9 +6,16 @@ import java.util.stream.Stream;
 import org.goplanit.osm.util.OsmTagUtils;
 
 /**
- * pedestrian related tags which are not really grouped in a logical way in OSM, hence we provide all of them here as well as some convenience methods
- * to quickly collect some of the most relevant ones. For the mode "foot" see also {@code OsmRoadModeTags}
- * 
+ * pedestrian related tags which are not really grouped in a logical way in OSM, hence we provide all of them here as
+ * well as some convenience methods to quickly collect some of the most relevant ones. For the mode "foot" see also
+ * {@code OsmRoadModeTags}
+ * <p>
+ * OSM says where pedestrians walk along a road in several keys, {@code foot}, {@code sidewalk} and {@code footway},
+ * and the network reader uses them to decide whether pedestrians may use the road: a sidewalk on either side lets them
+ * on, and a sidewalk mapped as a way of its own, {@code sidewalk=separate}, sends them to that way. A road tagged
+ * {@code sidewalk=no} only has no footpath, so the default of its type decides, as for a road without the tag
+ * </p>
+ *
  * @author markr
  *
  */
@@ -19,10 +26,6 @@ public class OsmPedestrianTags {
   /** values saying pedestrians may use the way */
   protected static String[] PEDESTRIAN_POSITIVE_VALUE_TAGS = {OsmPedestrianTags.YES, OsmPedestrianTags.SIDEWALK};
   
-  /** values saying pedestrians may not use the way, or use a separate way beside it */
-  protected static String[] PEDESTRIAN_NEGATIVE_VALUE_TAGS =
-          {OsmPedestrianTags.NO, OsmPedestrianTags.NONE, OsmPedestrianTags.SEPARATE};
-      
   /** values saying on which side, or sides, of the way pedestrians go */
   protected static String[] PEDESTRIAN_LOCATION_VALUE_TAGS =
           {OsmPedestrianTags.BOTH, OsmPedestrianTags.LEFT, OsmPedestrianTags.RIGHT};
@@ -40,7 +43,8 @@ public class OsmPedestrianTags {
    * <li>sidewalk</li>
    * </ul>
    * */
-  protected static final String[] osmPedestrianKeyTags = { OsmPedestrianTags.FOOT, OsmPedestrianTags.FOOTWAY, OsmPedestrianTags.SIDEWALK, OsmPedestrianTags.PEDESTRIAN};
+  protected static final String[] osmPedestrianKeyTags = {
+      OsmPedestrianTags.FOOT, OsmPedestrianTags.FOOTWAY, OsmPedestrianTags.SIDEWALK, OsmPedestrianTags.PEDESTRIAN};
   
   /** can be used as key to indicate access for the mode pedestrians , e.g., foot=yes*/ 
   public static final String FOOT = OsmRoadModeTags.FOOT;  
@@ -54,7 +58,8 @@ public class OsmPedestrianTags {
   /** can be used as key or value, e.g., footway=sidewalk, or sidewalk=x */ 
   public static final String SIDEWALK = "sidewalk";
   
-  /** should not be used, but some legacy tags exist, so should be parseable, see https://wiki.openstreetmap.org/wiki/Key:foot */ 
+  /** should not be used, but some legacy tags exist, so should be parseable, see
+   * https://wiki.openstreetmap.org/wiki/Key:foot */
   public static final String PEDESTRIAN = "pedestrian";  
   
   /* sidewalk specific values */
@@ -101,7 +106,8 @@ public class OsmPedestrianTags {
    * @param accessValueTags to consider
    * @return true when one or more of the tag values is found, false otherwise
    */
-  public static boolean hasExplicitSidewalkOrFootwayWithAccessValue(Map<String, String> tags, String... accessValueTags) {
+  public static boolean hasExplicitSidewalkOrFootwayWithAccessValue(
+      Map<String, String> tags, String... accessValueTags) {
     if(OsmTagUtils.containsAnyKey(tags, getOsmPedestrianKeyTags())){
       return OsmTagUtils.anyKeyMatchesAnyValueTag(tags, getOsmPedestrianKeyTags(), accessValueTags);
     }
@@ -120,26 +126,11 @@ public class OsmPedestrianTags {
    * or footway=sidewalk
    * 
    * @param tags to verify
-   * @return true when explicitly mentioned and available, false otherwise (could still support pedestrians if highway type suports it by default)
+   * @return true when explicitly mentioned and available, false otherwise (could still support pedestrians if highway
+   * type suports it by default)
    */
   public static boolean hasExplicitlyIncludedSidewalkOrFootway(Map<String, String> tags) {
     return hasExplicitSidewalkOrFootwayWithAccessValue(tags, PEDESTRIAN_POSITIVE_AND_LOCATION_VALUE_TAGS);
   }
   
-  /** verify from the passed in tags if a side walk or footway is present that is not accesible to pedestrians based on
-   * 
-   *  sidewalk=
-   * <ul>
-   * <li>no</li>
-   * <li>none</li>
-   * <li>separate</li>
-   * </ul>
-   * 
-   * @param tags to verify
-   * @return true when explicitly mentioned and available, false otherwise (could still support pedestrians if highway type suports it by default)
-   */
-  public static boolean hasExplicitlyExcludedSidewalkOrFootway(Map<String, String> tags) {
-    return hasExplicitSidewalkOrFootwayWithAccessValue(tags, PEDESTRIAN_NEGATIVE_VALUE_TAGS);
-  }   
-
 }
