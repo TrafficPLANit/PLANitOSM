@@ -1,7 +1,9 @@
 package org.goplanit.osm.test;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import org.goplanit.osm.converter.network.OsmNetworkReader;
 import org.goplanit.osm.converter.network.OsmNetworkReaderFactory;
@@ -36,6 +38,9 @@ public final class OsmLayerTestUtils {
 
   /** directory of the hand-made railway scenario files */
   public static final Path RAILWAYS_SCENARIO_DIR = Path.of("src", "test", "resources", "osm", "railways");
+
+  /** directory of the hand-made toll road scenario files */
+  public static final Path TOLL_ROAD_SCENARIO_DIR = Path.of("src", "test", "resources", "osm", "toll-roads");
 
   /**
    * The PLANit node created for an OSM node
@@ -88,8 +93,20 @@ public final class OsmLayerTestUtils {
    * @return true when a link segment of the way allows the mode, false otherwise, also when the way has no links
    */
   public static boolean isModeAllowedOnWay(MacroscopicNetworkLayer layer, Mode mode, String osmWayId) {
-    return layer.getLinkSegments().stream().anyMatch(
-        segment -> osmWayId.equals(segment.getParent().getExternalId()) && segment.isModeAllowed(mode));
+    return linkSegmentsOfWay(layer, osmWayId).stream().anyMatch(segment -> segment.isModeAllowed(mode));
+  }
+
+  /**
+   * The link segments of an OSM way: those of every link the way became, however often it was broken
+   *
+   * @param layer to search
+   * @param osmWayId id of the OSM way, the external id of its links
+   * @return the link segments, in the layer's order, empty when the way has no links
+   */
+  public static List<MacroscopicLinkSegment> linkSegmentsOfWay(MacroscopicNetworkLayer layer, String osmWayId) {
+    return layer.getLinkSegments().stream()
+        .filter(segment -> osmWayId.equals(segment.getParent().getExternalId()))
+        .collect(Collectors.toList());
   }
 
   /**

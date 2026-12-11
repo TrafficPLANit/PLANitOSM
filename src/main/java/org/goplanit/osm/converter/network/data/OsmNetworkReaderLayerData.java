@@ -12,6 +12,7 @@ import org.goplanit.osm.util.OsmNodeUtils;
 import org.goplanit.osm.util.OsmTagUtils;
 import org.goplanit.osm.util.PlanitOsmUtils;
 import org.goplanit.utils.geo.PlanitJtsUtils;
+import org.goplanit.utils.id.IdAbleUtils;
 import org.goplanit.utils.misc.Pair;
 import org.goplanit.utils.network.layer.macroscopic.MacroscopicLink;
 import org.goplanit.utils.network.layer.physical.Link;
@@ -34,9 +35,9 @@ public class OsmNetworkReaderLayerData {
   /** profiler for the network layer */
   private final OsmNetworkHandlerProfiler profiler = new OsmNetworkHandlerProfiler();
   
-  /** track osmways with multiple planit links, created due to circular ways or breaking of links. Only tracked
-   * globally when part of an intermodal reader, whose follow up components need this information, otherwise it is
-   * discarded locally after use */
+  /** track osmways with multiple planit links, created due to circular ways or breaking of links, each way's links in
+   * ascending link id. Only tracked globally when part of an intermodal reader, whose follow up components need this
+   * information, otherwise it is discarded locally after use */
   protected Map<Long, Set<MacroscopicLink>> osmWaysWithMultiplePlanitLinks = new HashMap<>();
   
   /** Identify which links truly have the passed in node as an internal node. Once links have been broken, or circular
@@ -316,10 +317,11 @@ public class OsmNetworkReaderLayerData {
       LOGGER.warning(String.format("registering multiple planit links for osm way %d, but only one or less planit links provided",osmWayId));
     }
     if(osmWaysWithMultiplePlanitLinks.containsKey(osmWayId)) {
-      osmWaysWithMultiplePlanitLinks.get(osmWayId).addAll(newOsmWayToPlanitLinkMapping);  
+      osmWaysWithMultiplePlanitLinks.get(osmWayId).addAll(newOsmWayToPlanitLinkMapping);
     }else {
-      osmWaysWithMultiplePlanitLinks.put(osmWayId, newOsmWayToPlanitLinkMapping);
-    }    
+      osmWaysWithMultiplePlanitLinks.put(osmWayId, new TreeSet<>(IdAbleUtils.byId()));
+      osmWaysWithMultiplePlanitLinks.get(osmWayId).addAll(newOsmWayToPlanitLinkMapping);
+    }
   }    
   
   /** the number of OSM ways with multiple PLANit links created for them
@@ -473,6 +475,23 @@ public class OsmNetworkReaderLayerData {
    */
   public MacroscopicLink findPlanitLinkByOsmWayId(long osmWayId) {
     return osmWayIdToPlanitLink.get(osmWayId);
+  }
+
+  /**
+   * Find the PLANit links an OSM way became: every link of a way broken into several, or of a circular way, else its
+   * one link
+   *
+   * @param osmWayId of the way
+   * @return the links, read-only, in ascending link id, as they are recorded, so each read gives them in the same
+   * order; empty when the way has none
+   */
+  public Collection<MacroscopicLink> findPlanitLinksByOsmWayId(long osmWayId) {
+    var links = osmWaysWithMultiplePlanitLinks.get(osmWayId);
+    if (links != null) {
+      return Collections.unmodifiableSet(links);
+    }
+    var link = findPlanitLinkByOsmWayId(osmWayId);
+    return link == null ? Collections.emptyList() : Collections.singletonList(link);
   }
 
 }

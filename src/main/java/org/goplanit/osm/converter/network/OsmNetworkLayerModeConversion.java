@@ -22,7 +22,7 @@ import org.goplanit.utils.locale.DrivingDirectionDefaultByCountry;
 import org.goplanit.utils.misc.CollectionUtils;
 import org.goplanit.utils.mode.Mode;
 import org.goplanit.utils.network.layer.MacroscopicNetworkLayer;
-import org.goplanit.utils.network.layer.macroscopic.tollroad.PricedModeSelection;
+import org.goplanit.utils.network.layer.macroscopic.tollroad.PricedModeInfo;
 
 /**
  * Class to support parsing of OSM modes on OSM ways given the configuration provided for each PLANit network layer
@@ -878,7 +878,7 @@ public class OsmNetworkLayerModeConversion extends OsmModeConversionBase {
    * @param roadModesAllowed the layer's road modes that any link segment of the way allows
    * @return who pays, null when no mode pays, so the way is not tolled
    */
-  public PricedModeSelection findPricedModeSelection(
+  public PricedModeInfo findPricedModeInfo(
       long osmWayId, Map<String, String> tags, Collection<Mode> roadModesAllowed) {
     var activatedModesGivenYes = getActivatedPlanitModes(
         OsmModeUtils.getPrefixedOsmRoadModesWithValueTag(OsmTollTags.TOLL, tags, OsmTags.YES));
@@ -899,21 +899,21 @@ public class OsmNetworkLayerModeConversion extends OsmModeConversionBase {
     if (!OsmTagUtils.keyMatchesAnyValueTag(tags, OsmTollTags.TOLL, OsmTags.YES)) {
       modesThatPay = activatedModesGivenYes;
     } else if (OsmWaterwayTags.isWaterBasedWay(tags) || roadModesAllowed.stream().noneMatch(
-        mode -> PricedModeSelection.isPricedByDefault(mode) && !activatedModesGivenNo.contains(mode))) {
+        mode -> PricedModeInfo.isPricedByDefault(mode) && !activatedModesGivenNo.contains(mode))) {
       modesThatPay = Stream.concat(roadModesAllowed.stream(), activatedModesGivenYes.stream())
           .filter(mode -> !activatedModesGivenNo.contains(mode))
           .collect(Collectors.toList());
-    } else if (activatedModesGivenYes.stream().anyMatch(mode -> !PricedModeSelection.isPricedByDefault(mode))) {
+    } else if (activatedModesGivenYes.stream().anyMatch(mode -> !PricedModeInfo.isPricedByDefault(mode))) {
       modesThatPay = Stream.concat(
-              roadModesAllowed.stream().filter(PricedModeSelection::isPricedByDefault), activatedModesGivenYes.stream())
+              roadModesAllowed.stream().filter(PricedModeInfo::isPricedByDefault), activatedModesGivenYes.stream())
           .filter(mode -> !activatedModesGivenNo.contains(mode))
           .collect(Collectors.toList());
     } else {
-      return activatedModesGivenNo.isEmpty() ? PricedModeSelection.unspecified() :
-          PricedModeSelection.exempting(sortInLayerOrder(activatedModesGivenNo));
+      return activatedModesGivenNo.isEmpty() ? PricedModeInfo.implicitlyPriced() :
+          PricedModeInfo.exempting(sortInLayerOrder(activatedModesGivenNo));
     }
 
     var pricedModes = sortInLayerOrder(modesThatPay);
-    return pricedModes.isEmpty() ? null : PricedModeSelection.named(pricedModes);
+    return pricedModes.isEmpty() ? null : PricedModeInfo.named(pricedModes);
   }
 }

@@ -21,7 +21,7 @@ import org.goplanit.utils.id.IdGenerator;
 import org.goplanit.utils.locale.CountryNames;
 import org.goplanit.utils.mode.Mode;
 import org.goplanit.utils.mode.PredefinedModeType;
-import org.goplanit.utils.network.layer.macroscopic.tollroad.PricedModeSelection;
+import org.goplanit.utils.network.layer.macroscopic.tollroad.PricedModeInfo;
 import org.goplanit.utils.test.LogRecorder;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
  * Tests the mode conversion of a layer: the modes a way's tags include and exclude in each direction, see
  * {@link OsmNetworkLayerModeConversion#getExplicitlyIncludedModes(Map, boolean, OsmNetworkReaderSettings)}, and who
  * pays on a tolled way, from its toll tags and the road modes its link segments allow, see
- * {@link OsmNetworkLayerModeConversion#findPricedModeSelection(long, Map, java.util.Collection)}. Each test makes the
+ * {@link OsmNetworkLayerModeConversion#findPricedModeInfo(long, Map, java.util.Collection)}. Each test makes the
  * layer as the reader makes it, from the settings, so the OSM modes map to the layer's modes as they do in a read.
  * <p>
  * The modes a way's tags decide, and those its access tag excludes after them, are tested on the scenarios of the way
@@ -198,44 +198,44 @@ public class OsmNetworkLayerModeConversionTest {
     Logging.closeLogger(LOGGER);
   }
 
-  /** {@code toll=yes} only: who pays is left unspecified, so the modes that pay by default pay */
+  /** {@code toll=yes} only: who pays is left implicit, so the modes that pay by default pay */
   @Test
   public void tollForAll() {
     var modeConversion = createModeConversion();
-    var selection = modeConversion.findPricedModeSelection(OSM_WAY_ID,
+    var pricedModeInfo = modeConversion.findPricedModeInfo(OSM_WAY_ID,
         Map.of("highway", "motorway", "toll", "yes"), List.of(mode(PredefinedModeType.CAR)));
-    assertTrue(selection.isUnspecified());
+    assertTrue(pricedModeInfo.isImplicitlyPriced());
   }
 
   /** {@code toll=yes} with {@code toll:motorcycle=no}: motorcycle is exempted */
   @Test
   public void motorcyclesExempt() {
     var modeConversion = createModeConversion();
-    var selection = modeConversion.findPricedModeSelection(OSM_WAY_ID,
+    var pricedModeInfo = modeConversion.findPricedModeInfo(OSM_WAY_ID,
         Map.of("highway", "motorway", "toll", "yes", "toll:motorcycle", "no"),
         List.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.MOTOR_BIKE)));
-    assertEquals(List.of(mode(PredefinedModeType.MOTOR_BIKE)), selection.getExemptedModes());
+    assertEquals(List.of(mode(PredefinedModeType.MOTOR_BIKE)), pricedModeInfo.getExemptedModes());
   }
 
   /** {@code toll:hgv=yes} only: only heavy goods pays */
   @Test
   public void trucksOnly() {
     var modeConversion = createModeConversion();
-    var selection = modeConversion.findPricedModeSelection(OSM_WAY_ID,
+    var pricedModeInfo = modeConversion.findPricedModeInfo(OSM_WAY_ID,
         Map.of("highway", "motorway", "toll:hgv", "yes"),
         List.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.HEAVY_GOODS_VEHICLE)));
-    assertEquals(List.of(mode(PredefinedModeType.HEAVY_GOODS_VEHICLE)), selection.getPricedModes());
+    assertEquals(List.of(mode(PredefinedModeType.HEAVY_GOODS_VEHICLE)), pricedModeInfo.getPricedModes());
   }
 
   /** {@code toll=yes} and {@code toll:bicycle=yes} on a way allowing car and bicycle: both pay */
   @Test
   public void bicyclesPayToo() {
     var modeConversion = createModeConversion();
-    var selection = modeConversion.findPricedModeSelection(OSM_WAY_ID,
+    var pricedModeInfo = modeConversion.findPricedModeInfo(OSM_WAY_ID,
         Map.of("highway", "primary", "toll", "yes", "toll:bicycle", "yes"),
         List.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.BICYCLE)));
     assertEquals(Set.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.BICYCLE)),
-        Set.copyOf(selection.getPricedModes()));
+        Set.copyOf(pricedModeInfo.getPricedModes()));
   }
 
   /** {@code toll:motor_vehicle=yes} and {@code toll:motorcycle=no} in a layer of car, heavy goods and motorcycle: car
@@ -246,12 +246,12 @@ public class OsmNetworkLayerModeConversionTest {
     settings.getHighwaySettings().deactivateAllOsmRoadModesExcept(
         OsmRoadModeTags.MOTOR_CAR, OsmRoadModeTags.HEAVY_GOODS, OsmRoadModeTags.MOTOR_CYCLE);
     var modeConversion = createModeConversion(settings);
-    var selection = modeConversion.findPricedModeSelection(OSM_WAY_ID,
+    var pricedModeInfo = modeConversion.findPricedModeInfo(OSM_WAY_ID,
         Map.of("highway", "motorway", "toll:motor_vehicle", "yes", "toll:motorcycle", "no"),
         List.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.HEAVY_GOODS_VEHICLE),
             mode(PredefinedModeType.MOTOR_BIKE)));
     assertEquals(Set.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.HEAVY_GOODS_VEHICLE)),
-        Set.copyOf(selection.getPricedModes()));
+        Set.copyOf(pricedModeInfo.getPricedModes()));
   }
 
   /** {@code toll=yes}, {@code toll:bus=no} and {@code toll:coach=yes}, with bus and coach both mapped to bus, on a way
@@ -261,23 +261,23 @@ public class OsmNetworkLayerModeConversionTest {
     var settings = new OsmNetworkReaderSettings(CountryNames.AUSTRALIA);
     settings.getHighwaySettings().activateOsmRoadMode(OsmRoadModeTags.COACH);
     var modeConversion = createModeConversion(settings);
-    var selection = new PricedModeSelection[1];
+    var pricedModeInfo = new PricedModeInfo[1];
     assertEquals(1, LogRecorder.countWarnings(OsmNetworkLayerModeConversion.class,
-        () -> selection[0] = modeConversion.findPricedModeSelection(OSM_WAY_ID,
+        () -> pricedModeInfo[0] = modeConversion.findPricedModeInfo(OSM_WAY_ID,
             Map.of("highway", "motorway", "toll", "yes", "toll:bus", "no", "toll:coach", "yes"),
             List.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.BUS)))));
     assertEquals(Set.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.BUS)),
-        Set.copyOf(selection[0].getPricedModes()));
+        Set.copyOf(pricedModeInfo[0].getPricedModes()));
   }
 
   /** {@code toll=yes}, {@code access=no} and {@code psv=designated} on a ramp allowing bus only: bus pays */
   @Test
   public void rampForBusesOnly() {
     var modeConversion = createModeConversion();
-    var selection = modeConversion.findPricedModeSelection(OSM_WAY_ID,
+    var pricedModeInfo = modeConversion.findPricedModeInfo(OSM_WAY_ID,
         Map.of("highway", "motorway_link", "toll", "yes", "access", "no", "psv", "designated"),
         List.of(mode(PredefinedModeType.BUS)));
-    assertEquals(List.of(mode(PredefinedModeType.BUS)), selection.getPricedModes());
+    assertEquals(List.of(mode(PredefinedModeType.BUS)), pricedModeInfo.getPricedModes());
   }
 
   /** A tolled ferry tagged {@code toll=yes} allowing car, pedestrian and bicycle: all three pay. The ferry mode is not
@@ -285,13 +285,13 @@ public class OsmNetworkLayerModeConversionTest {
   @Test
   public void carFerry() {
     var modeConversion = createModeConversion();
-    var selection = modeConversion.findPricedModeSelection(OSM_WAY_ID,
+    var pricedModeInfo = modeConversion.findPricedModeInfo(OSM_WAY_ID,
         Map.of("route", "ferry", "toll", "yes", "motorcar", "yes", "foot", "yes"),
         List.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.PEDESTRIAN),
             mode(PredefinedModeType.BICYCLE)));
     assertEquals(Set.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.PEDESTRIAN),
         mode(PredefinedModeType.BICYCLE)),
-        Set.copyOf(selection.getPricedModes()));
+        Set.copyOf(pricedModeInfo.getPricedModes()));
   }
 
   /** A tolled ferry tagged {@code toll=yes} and {@code toll:bicycle=no} allowing car, pedestrian and bicycle: car and
@@ -299,22 +299,22 @@ public class OsmNetworkLayerModeConversionTest {
   @Test
   public void carFerryBicyclesFree() {
     var modeConversion = createModeConversion();
-    var selection = modeConversion.findPricedModeSelection(OSM_WAY_ID,
+    var pricedModeInfo = modeConversion.findPricedModeInfo(OSM_WAY_ID,
         Map.of("route", "ferry", "toll", "yes", "toll:bicycle", "no", "motorcar", "yes", "foot", "yes"),
         List.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.PEDESTRIAN),
             mode(PredefinedModeType.BICYCLE)));
     assertEquals(Set.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.PEDESTRIAN)),
-        Set.copyOf(selection.getPricedModes()));
+        Set.copyOf(pricedModeInfo.getPricedModes()));
   }
 
   /** {@code toll=no} and {@code toll:hgv=yes}: heavy goods pays */
   @Test
   public void tollForOneVehicleOnly() {
     var modeConversion = createModeConversion();
-    var selection = modeConversion.findPricedModeSelection(OSM_WAY_ID,
+    var pricedModeInfo = modeConversion.findPricedModeInfo(OSM_WAY_ID,
         Map.of("highway", "motorway", "toll", "no", "toll:hgv", "yes"),
         List.of(mode(PredefinedModeType.CAR), mode(PredefinedModeType.HEAVY_GOODS_VEHICLE)));
-    assertEquals(List.of(mode(PredefinedModeType.HEAVY_GOODS_VEHICLE)), selection.getPricedModes());
+    assertEquals(List.of(mode(PredefinedModeType.HEAVY_GOODS_VEHICLE)), pricedModeInfo.getPricedModes());
   }
 
   /** {@code toll:hgv=yes} only in a layer without heavy goods: no mode pays, so the way is not tolled */
@@ -323,7 +323,7 @@ public class OsmNetworkLayerModeConversionTest {
     var settings = new OsmNetworkReaderSettings(CountryNames.AUSTRALIA);
     settings.getHighwaySettings().deactivateOsmRoadMode(OsmRoadModeTags.HEAVY_GOODS);
     var modeConversion = createModeConversion(settings);
-    assertNull(modeConversion.findPricedModeSelection(OSM_WAY_ID,
+    assertNull(modeConversion.findPricedModeInfo(OSM_WAY_ID,
         Map.of("highway", "motorway", "toll:hgv", "yes"), List.of(mode(PredefinedModeType.CAR))));
   }
 

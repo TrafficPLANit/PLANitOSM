@@ -14,6 +14,11 @@ import java.util.Set;
  */
 public class OsmHighwayTags {
 
+  /** the OSM highway values of ramps, the roads joining others such as on and off ramps, {@code highway=*_link} */
+  private static final Set<String> RAMP_HIGHWAY_VALUE_TAGS = Set.of(
+      OsmHighwayTags.MOTORWAY_LINK, OsmHighwayTags.TRUNK_LINK, OsmHighwayTags.PRIMARY_LINK,
+      OsmHighwayTags.SECONDARY_LINK, OsmHighwayTags.TERTIARY_LINK);
+
   /**
    * Dummy constructor
    */
@@ -232,6 +237,16 @@ public class OsmHighwayTags {
      */
     public static boolean hasHighwayKeyTag(Map<String, String> tags) {
       return tags.containsKey(getHighwayKeyTag());
+    }
+
+    /** Verify whether a way is a ramp, a road joining others such as an on or off ramp: tagged {@code highway=*_link}
+     *
+     * @param tags of the way
+     * @return true when its highway value is one of the five link values, false otherwise, also when it has none
+     */
+    public static boolean isHighwayRampInferredFromHighwayValue(Map<String, String> tags) {
+      var highwayValue = tags.get(HIGHWAY);
+      return highwayValue != null && RAMP_HIGHWAY_VALUE_TAGS.contains(highwayValue);
     }
 
     /**
