@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two tolled ways whose names differ in case only, adjacent at node 2: way 10 (1-2), motorway, named CityLink,
+     toll=yes; way 11 (2-3), motorway, named Citylink, toll=yes. Each about 460 m, west to east -->
+<osm version="0.6" generator="hand-made for PLANitOSM toll road tests">
+  <node id="1" lat="-33.8700" lon="151.2000"/>
+  <node id="2" lat="-33.8700" lon="151.2050"/>
+  <node id="3" lat="-33.8700" lon="151.2100"/>
+  <way id="10">
+    <nd ref="1"/><nd ref="2"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="name" v="CityLink"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="11">
+    <nd ref="2"/><nd ref="3"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="name" v="Citylink"/>
+    <tag k="toll" v="yes"/>
+  </way>
+</osm>

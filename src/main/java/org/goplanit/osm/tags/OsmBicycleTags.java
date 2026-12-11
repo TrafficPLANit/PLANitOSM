@@ -6,7 +6,8 @@ import java.util.stream.Stream;
 import org.goplanit.osm.util.OsmTagUtils;
 
 /**
- * Commonly used tags in relation to bicycles or bicycle ways. similar to buses, bicycle ways and lanes can be tagged following two different schemes:
+ * Commonly used tags for bicycles or bicycle ways. As for buses, bicycle ways and lanes can be tagged following two
+ * different schemes:
  * <ul>
  * <li>cycleway scheme, relying on location (left or right, and opposite direction or not)</li>
  * <li>bicycle lanes, lane specification for bicycle lanes (in 99% of cases combine with oneway)</li>
@@ -16,6 +17,8 @@ import org.goplanit.osm.util.OsmTagUtils;
  *
  */
 public class OsmBicycleTags {
+
+  private OsmBicycleTags(){}
   
   /**
    * <ul>
@@ -27,7 +30,8 @@ public class OsmBicycleTags {
    * </ul>
    */
   protected static final String[] CYCLEWAY_REGULAR_POSITIVE_VALUE_TAGS = 
-    {OsmBicycleTags.LANE, OsmBicycleTags.SHARED_LANE, OsmBicycleTags.SHOULDER, OsmBicycleTags.TRACK, OsmBicycleTags.SHARE_BUSWAY};
+    {OsmBicycleTags.LANE, OsmBicycleTags.SHARED_LANE, OsmBicycleTags.SHOULDER, OsmBicycleTags.TRACK,
+            OsmBicycleTags.SHARE_BUSWAY};
   
   /**
    * <ul>
@@ -56,7 +60,8 @@ public class OsmBicycleTags {
    * </ul>
    */  
   protected static final String[] BASIC_CYCLEWAY_KEY_TAGS = 
-    {OsmBicycleTags.CYCLEWAY, OsmBicycleTags.CYCLEWAY_BOTH ,OsmBicycleTags.CYCLEWAY_RIGHT, OsmBicycleTags.CYCLEWAY_LEFT};
+    {OsmBicycleTags.CYCLEWAY, OsmBicycleTags.CYCLEWAY_BOTH ,OsmBicycleTags.CYCLEWAY_RIGHT,
+        OsmBicycleTags.CYCLEWAY_LEFT};
   
   /**
    * <ul>
@@ -64,12 +69,15 @@ public class OsmBicycleTags {
    * <li>cycleway:right</li>
    * </ul>
    */  
-  protected static final String[] LOCATION_BASED_CYCLEWAY_KEY_TAGS = {OsmBicycleTags.CYCLEWAY_RIGHT, OsmBicycleTags.CYCLEWAY_LEFT};    
+  protected static final String[] LOCATION_BASED_CYCLEWAY_KEY_TAGS =
+          {OsmBicycleTags.CYCLEWAY_RIGHT, OsmBicycleTags.CYCLEWAY_LEFT};
 
   /**
    * combining {@code basicCycleWayKeyTags} and {@code locationBasedCycleWayKeyTags}
    */  
-  protected static final String[] BASIC_AND_LOCATION_BASED_KEY_TAGS = Stream.concat(Stream.of(BASIC_CYCLEWAY_KEY_TAGS),Stream.of(LOCATION_BASED_CYCLEWAY_KEY_TAGS)).toArray(String[]::new); 
+  protected static final String[] BASIC_AND_LOCATION_BASED_KEY_TAGS =
+          Stream.concat(Stream.of(BASIC_CYCLEWAY_KEY_TAGS),Stream.of(
+                  LOCATION_BASED_CYCLEWAY_KEY_TAGS)).toArray(String[]::new);
   
   /**
    * <ul>
@@ -87,56 +95,78 @@ public class OsmBicycleTags {
   
   /** highway type cycle way, which can also be used as key cycleway=*/
   public static final String CYCLEWAY = OsmHighwayTags.CYCLEWAY;   
-  
+
+  /** BOTH CYCLE WAY tag */
   public static final String CYCLEWAY_BOTH = OsmTagUtils.createCompositeOsmKey(CYCLEWAY, OsmTags.BOTH);
   
   /* cycleway scheme */
-  
+
+  /** RIGHT CYCLE WAY tag */
   public static final String CYCLEWAY_RIGHT = OsmTagUtils.createCompositeOsmKey(CYCLEWAY, OsmTags.RIGHT);
-  
-  public static final String CYCLEWAY_LEFT = OsmTagUtils.createCompositeOsmKey(CYCLEWAY, OsmTags.LEFT);    
-  
-  public static final String CYCLEWAY_RIGHT_ONEWAY = OsmTagUtils.createCompositeOsmKey(CYCLEWAY_RIGHT, OsmOneWayTags.ONEWAY);
-  
-  public static final String CYCLEWAY_LEFT_ONEWAY = OsmTagUtils.createCompositeOsmKey(CYCLEWAY_LEFT, OsmOneWayTags.ONEWAY);
+
+  /** LEFT CYCLE WAY tag */
+  public static final String CYCLEWAY_LEFT = OsmTagUtils.createCompositeOsmKey(CYCLEWAY, OsmTags.LEFT);
+
+  /** RIGHT CYCLE WAY ONE DIRECTION tag */
+  public static final String CYCLEWAY_RIGHT_ONEWAY =
+          OsmTagUtils.createCompositeOsmKey(CYCLEWAY_RIGHT, OsmOneWayTags.ONEWAY);
+
+  /** LEFT CYCLE WAY ONE DIRECTION tag */
+  public static final String CYCLEWAY_LEFT_ONEWAY =
+          OsmTagUtils.createCompositeOsmKey(CYCLEWAY_LEFT, OsmOneWayTags.ONEWAY);
     
   /* values */
-    
-  public static final String DISMOUNT = OsmAccessTags.DISMOUNT; 
-  
-  public static final String LANE = OsmLaneTags.LANE;   
-  
+
+  /** DISMOUNT TAG */
+  public static final String DISMOUNT = OsmAccessTags.DISMOUNT;
+
+  /** LANE TAG */
+  public static final String LANE = OsmLaneTags.LANE;
+
+  /** NO TAG */
   public static final String NO = OsmTags.NO;
-  
+
+  /** OPPOSITE TAG */
   public static final String OPPOSITE = "opposite";
-   
+
+  /** OPPOSITE TRACK  TAG */
   public static final String OPPOSITE_TRACK = "opposite_track";
-  
+
+  /** OPPOSITE LANE TAG */
   public static final String OPPOSITE_LANE = OsmLaneTags.OPPOSITE_LANE;
-  
-  public static final String OPPOSITE_SHARE_BUSWAY = "opposite_share_busway";  
-  
+
+  /** OPPOSITE SHARE BUSWAY TAG */
+  public static final String OPPOSITE_SHARE_BUSWAY = "opposite_share_busway";
+
+  /** SHARE BUSWAY TAG */
   public static final String SHARE_BUSWAY = "share_busway";
-  
+
+  /** SHARED LANE TAG */
   public static final String SHARED_LANE = OsmLaneTags.SHARED_LANE;
-  
+
+  /** SHOULDER TAG */
   public static final String SHOULDER = "shoulder";
-  
+
+  /** SEPARATE TAG */
   public static final String SEPARATE = OsmAccessTags.SEPARATE;
-  
+
+  /** SIDE PATH TAG */
   public static final String SIDEPATH = "sidepath";
-  
+
+  /** TRACK TAG */
   public static final String TRACK = OsmHighwayTags.TRACK;
-  
-  public static final String YES = OsmTags.YES;  
-  
+
+  /** YES TAG */
+  public static final String YES = OsmTags.YES;
+
+  /** PROPOSED TAG */
   private static final String PROPOSED = OsmTags.PROPOSED;  
   
   
   /* cycleway scheme */
   
-  /** Collect basic cycleway key tags based on {@code BASIC_CYCLEWAY_KEY_TAGS}, when includeLocationSubKey is true, we also include the subtags left and right consistent with
-   * {@code BASIC_AND_LOCATION_BASED_KEY_TAGS}
+  /** Collect basic cycleway key tags based on {@code BASIC_CYCLEWAY_KEY_TAGS}, when includeLocationSubKey is true, we
+   * also include the subtags left and right consistent with {@code BASIC_AND_LOCATION_BASED_KEY_TAGS}
    * 
    * @param includeLocationSubKey to consider
    * @return request key tags
@@ -167,8 +197,8 @@ public class OsmBicycleTags {
    return CYCLEWAY_REGULAR_POSITIVE_VALUE_TAGS;
   }  
   
-  /** collect all value tags that are deemed to represent the existence of a cycleway in the opposite direction of travel in case of a one way street. Based on
-   *  {@code CYCLEWAY_VALUE_TAGS_OPPOSITE_DIRECTION} protected member
+  /** collect all value tags that are deemed to represent the existence of a cycleway in the opposite direction of
+   * travel in case of a one way street. Based on {@code CYCLEWAY_VALUE_TAGS_OPPOSITE_DIRECTION} protected member
    * 
    * @return opposite direction value tags indicating a cycleway
    */  
@@ -185,19 +215,24 @@ public class OsmBicycleTags {
    return CYCLEWAY_REGULAR_NEGATIVE_VALUE_TAGS;
   }  
   
-  /** Verify if a cycleway is present for the eligible keys, where the value of any of the keys is assumed to either match the {@code getCycleWayValueTagsForMainDirection} in
-   * case oppositeDirection is set to false, and {@code getCycleWayValueTagsForOppositeDirection} when oppositeDirection is set to true 
+  /** Verify if a cycleway is present for the eligible keys, where the value of any of the keys is assumed to either
+   * match the {@code getCycleWayValueTagsForMainDirection} in case oppositeDirection is set to false, and
+   * {@code getCycleWayValueTagsForOppositeDirection} when oppositeDirection is set to true
    *  
    * @param tags to verify
-   * @param oppositeDirection when true we only check for opposite direction value tags based on  {@code getCycleWayValueTagsForOppositeDirection}, otherwise we utilise {@code getCycleWayValueTagsForMainDirection}
+   * @param oppositeDirection when true we only check for opposite direction value tags based on
+   * {@code getCycleWayValueTagsForOppositeDirection}, otherwise we utilise {@code getCycleWayValueTagsForMainDirection}
    * @param cyclewayKeys eligible keys, assumed to be valid cycleway keys from this class (not checked)
    * @return true when present, false otherwise
    */
-  public static boolean isCyclewayIncludedForAnyOf(Map<String, String> tags, boolean oppositeDirection, String... cyclewayKeys) {
+  public static boolean isCyclewayIncludedForAnyOf(
+          Map<String, String> tags, boolean oppositeDirection, String... cyclewayKeys) {
     if(!oppositeDirection) {
-      return OsmTagUtils.anyKeyMatchesAnyValueTag(tags, cyclewayKeys, OsmBicycleTags.getCycleWayRegularPositiveValueTags());
+      return OsmTagUtils.anyKeyMatchesAnyValueTag(
+              tags, cyclewayKeys, OsmBicycleTags.getCycleWayRegularPositiveValueTags());
     }else {
-      return OsmTagUtils.anyKeyMatchesAnyValueTag(tags, cyclewayKeys, OsmBicycleTags.getCycleWayPositiveOppositeDirectionValueTags());
+      return OsmTagUtils.anyKeyMatchesAnyValueTag(
+              tags, cyclewayKeys, OsmBicycleTags.getCycleWayPositiveOppositeDirectionValueTags());
     }
   }    
   
@@ -222,25 +257,28 @@ public class OsmBicycleTags {
     return isCyclewayIncludedForAnyOf(tags, false, cyclewayKeys);
   }
   
-  /** Verify if a cycleway is explicitly not present for the eligible keys, using the cycle ways regular negative affirmation value tags as a means of checking  
-
+  /** Verify if a cycleway is mapped as a way of its own for any of the eligible keys, {@code cycleway=separate}, so
+   * bicycles use that way rather than this one. A cycleway tagged {@code no}, {@code none} or {@code proposed} says
+   * only that there is no cycle lane or track, and keeps no bicycle off the way
+   *
    * @param tags to verify
    * @param cyclewayKeys eligible keys, assumed to be valid cycleway keys from this class (not checked)
    * @return true when present, false otherwise
    */  
-  public static boolean isCyclewayExcludedForAnyOf(Map<String, String> tags, String... cyclewayKeys) {
-    return OsmTagUtils.anyKeyMatchesAnyValueTag(tags, cyclewayKeys, OsmBicycleTags.getCycleWayRegularNegativeValueTags());
+  public static boolean isCyclewaySeparateForAnyOf(Map<String, String> tags, String... cyclewayKeys) {
+    return OsmTagUtils.anyKeyMatchesAnyValueTag(tags, cyclewayKeys, OsmBicycleTags.SEPARATE);
   }   
   
 
-  /** Verify if a bi directional cycle way is present on either the left or right hand side of the way, e.g. {@code cycleway:left:oneway =<negative access value>} or
-   * {@code cycleway:right:oneway =<negative access value>}
+  /** Verify if a bi directional cycle way is present on either the left or right hand side of the way, e.g.
+   * {@code cycleway:left:oneway =<negative access value>} or {@code cycleway:right:oneway =<negative access value>}
    * 
    * @param tags to verify
    * @return true when present, false otherwise
    */
   public static boolean isNoOneWayCyclewayInAnyLocation(Map<String, String> tags) {
-    return OsmTagUtils.anyKeyMatchesAnyValueTag(tags, getCycleWayOneWayLocationBasedKeyTags(), OsmBicycleTags.getCycleWayRegularNegativeValueTags());
+    return OsmTagUtils.anyKeyMatchesAnyValueTag(
+            tags, getCycleWayOneWayLocationBasedKeyTags(), OsmBicycleTags.getCycleWayRegularNegativeValueTags());
   }
   
 }

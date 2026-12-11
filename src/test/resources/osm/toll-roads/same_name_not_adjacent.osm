@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two tolled ways of one name that are not adjacent, joined by a road that is not tolled: way 10 (1-2), motorway,
+     named M5 Motorway, toll=yes; way 11 (2-3), motorway, named M5 Motorway, not tolled, about 920 m; way 12 (3-4),
+     motorway, named M5 Motorway, toll=yes. The tolled ways each about 460 m, west to east -->
+<osm version="0.6" generator="hand-made for PLANitOSM toll road tests">
+  <node id="1" lat="-33.8700" lon="151.2000"/>
+  <node id="2" lat="-33.8700" lon="151.2050"/>
+  <node id="3" lat="-33.8700" lon="151.2150"/>
+  <node id="4" lat="-33.8700" lon="151.2200"/>
+  <way id="10">
+    <nd ref="1"/><nd ref="2"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="name" v="M5 Motorway"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="11">
+    <nd ref="2"/><nd ref="3"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="name" v="M5 Motorway"/>
+  </way>
+  <way id="12">
+    <nd ref="3"/><nd ref="4"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="name" v="M5 Motorway"/>
+    <tag k="toll" v="yes"/>
+  </way>
+</osm>

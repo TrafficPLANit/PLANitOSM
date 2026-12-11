@@ -41,8 +41,19 @@ public class OsmZoningHandlerProfiler {
   /**
    * track number of platforms tagged as relations eligible as PT platforms that we encountered
    */
-  private final LongAdder platformRelationCount = new LongAdder();  
-        
+  private final LongAdder platformRelationCount = new LongAdder();
+
+  /**
+   * track number of platforms connected in one direction only that were connected in the other direction too
+   */
+  private final LongAdder platformConnectedInOtherDirectionCount = new LongAdder();
+
+  /**
+   * track number of platforms connected in the other direction through the vehicle stop connectoids of other
+   * platforms of their stop area, their refs missing or inconsistent
+   */
+  private final LongAdder platformConnectedThroughOtherPlatformsCount = new LongAdder();
+
   /**
    * for logging we log each x number of entities parsed, this is done to minimise number of logging lines
    * while still providing information, hence the modulo use is dynamic
@@ -79,7 +90,23 @@ public class OsmZoningHandlerProfiler {
    */  
   public void incrementPlatformRelationCounter() {
     this.platformRelationCount.increment();
-  }  
+  }
+
+  /**
+   * increment the counter that tracks the number of platforms connected in one direction only that were connected in
+   * the other direction too
+   */
+  public void incrementPlatformConnectedInOtherDirectionCounter() {
+    this.platformConnectedInOtherDirectionCount.increment();
+  }
+
+  /**
+   * increment the counter that tracks the number of platforms connected in the other direction through the vehicle
+   * stop connectoids of other platforms of their stop area
+   */
+  public void incrementPlatformConnectedThroughOtherPlatformsCounter() {
+    this.platformConnectedThroughOtherPlatformsCount.increment();
+  }
 
   /**
    * Increment counter for passed in osm tag regarding a Ptv1 value tag
@@ -132,7 +159,8 @@ public class OsmZoningHandlerProfiler {
       }
       
       if(platformRelationCount.longValue()>0) {
-        LOGGER.info(String.format("[STATS] identified %d platforms tagged as relations ",platformRelationCount.longValue()));
+        LOGGER.info(String.format(
+            "[STATS] identified %d platforms tagged as relations ",platformRelationCount.longValue()));
       }
 
     }   
@@ -152,9 +180,20 @@ public class OsmZoningHandlerProfiler {
 
     /* post-processing */
     {
-      LOGGER.info(String.format("[STATS] created PLANit %d transfer zone groups",zoning.getTransferZoneGroups().size()));
+      LOGGER.info(String.format(
+          "[STATS] created PLANit %d transfer zone groups",zoning.getTransferZoneGroups().size()));
       LOGGER.info(String.format("[STATS] created PLANit %d transfer zones", zoning.getTransferZones().size()));
-      LOGGER.info(String.format("[STATS] created PLANit %d transfer connectoids",zoning.getTransferConnectoids().size())); 
+      LOGGER.info(String.format(
+          "[STATS] created PLANit %d transfer connectoids",zoning.getTransferConnectoids().size()));
+      if(platformConnectedInOtherDirectionCount.longValue()>0) {
+        LOGGER.info(String.format("[STATS] connected %d platforms in the other direction too",
+            platformConnectedInOtherDirectionCount.longValue()));
+      }
+      if(platformConnectedThroughOtherPlatformsCount.longValue()>0) {
+        LOGGER.info(String.format("[STATS] connected %d platforms in the other direction through other platforms of " +
+            "their stop area, their refs missing or inconsistent",
+            platformConnectedThroughOtherPlatformsCount.longValue()));
+      }
     }
   }
   
@@ -190,7 +229,8 @@ public class OsmZoningHandlerProfiler {
    */  
   public void logTransferZoneGroupStatus(int numberOfTransferZoneGroups) {
     if(numberOfTransferZoneGroups >= moduloLoggingTransferZoneGroups) {
-      LOGGER.info(String.format("Created %d transfer zone groups out of OSM stop_areas",moduloLoggingTransferZoneGroups));
+      LOGGER.info(String.format(
+          "Created %d transfer zone groups out of OSM stop_areas",moduloLoggingTransferZoneGroups));
       moduloLoggingTransferZoneGroups *=2;
     } 
   }
@@ -202,6 +242,8 @@ public class OsmZoningHandlerProfiler {
     this.counterByPtv1Tag.clear();
     this.counterByPtv2Tag.clear();
     this.multiPolygonCount.reset();
+    this.platformConnectedInOtherDirectionCount.reset();
+    this.platformConnectedThroughOtherPlatformsCount.reset();
   }
  
 

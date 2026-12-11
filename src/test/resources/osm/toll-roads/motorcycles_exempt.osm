@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A tolled motorway that motorcycles ride free: way 10 (1-2-3), motorway, named Exempt Motorway, tagged toll=yes and
+     toll:motorcycle=no, about 920 m long, west to east -->
+<osm version="0.6" generator="hand-made for PLANitOSM toll road tests">
+  <node id="1" lat="-33.8700" lon="151.2000"/>
+  <node id="2" lat="-33.8700" lon="151.2050"/>
+  <node id="3" lat="-33.8700" lon="151.2100"/>
+  <way id="10">
+    <nd ref="1"/><nd ref="2"/><nd ref="3"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="name" v="Exempt Motorway"/>
+    <tag k="toll" v="yes"/>
+    <tag k="toll:motorcycle" v="no"/>
+  </way>
+</osm>
