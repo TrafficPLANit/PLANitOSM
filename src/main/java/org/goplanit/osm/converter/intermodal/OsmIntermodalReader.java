@@ -114,11 +114,17 @@ public class OsmIntermodalReader implements IntermodalReader<ServiceNetwork, Rou
   }
 
   /**
-   * Record, with the PLANit entity diagnostics, each transfer zone that reaches the network only in part once the read
-   * has finished, by its external id: travellers can reach it but no vehicle stops there, or vehicles stop there but
-   * travellers can no longer reach it. A zone left without any entry is not recorded, since it is removed as dangling,
-   * nor is a stop that had no access or egress when the zoning was read, since giving stops access and egress already
-   * reports each stop it cannot connect
+   * Record, with the PLANit entity diagnostics, each transfer zone that reaches the network only in part once the
+   * network is finalised, by its external id: travellers can reach it but no vehicle stops there, or vehicles stop
+   * there but travellers can no longer reach it. A zone left without any entry is not recorded, since it is removed as
+   * dangling, nor is a stop that had no access or egress when the zoning was read, since giving stops access and egress
+   * already reports each stop it cannot connect.
+   * <p>
+   * Why before the zoning is finalised: a zone no vehicle stops at is dangling too, so finalising the zoning removes
+   * it when its settings ask to remove dangling zones; recorded first, the zones removed for it stay listed. For
+   * example, a stop whose bus street went with a dangling subnetwork keeps only its access and egress, is recorded,
+   * then removed.
+   * </p>
    *
    * @param zoning read
    * @param stopsWithoutAccessOrEgressWhenZoningRead the transfer zones with a stop but no access or egress when the
@@ -128,11 +134,13 @@ public class OsmIntermodalReader implements IntermodalReader<ServiceNetwork, Rou
       Zoning zoning, Set<TransferZone> stopsWithoutAccessOrEgressWhenZoningRead) {
     var connectoidsByTransferZone = zoning.getTransferConnectoids().createIndexByAccessZone();
     ZoningConverterUtils.findTransferZonesWithAnyButNoneOfEntryTypes(
-        connectoidsByTransferZone, ZoneConnectoidType.ACCESS_OR_EGRESS_TYPES, Set.of(ZoneConnectoidType.PT_VEHICLE_STOP))
+        connectoidsByTransferZone, ZoneConnectoidType.ACCESS_OR_EGRESS_TYPES,
+            Set.of(ZoneConnectoidType.PT_VEHICLE_STOP))
         .forEach(zone -> planitEntityDiagnostics.registerIssue(
             OsmPlanitEntityIssue.TRANSFER_ZONE_ACCESS_EGRESS_WITHOUT_STOP, zone.getExternalId()));
     ZoningConverterUtils.findTransferZonesWithAnyButNoneOfEntryTypes(
-        connectoidsByTransferZone, Set.of(ZoneConnectoidType.PT_VEHICLE_STOP), ZoneConnectoidType.ACCESS_OR_EGRESS_TYPES)
+        connectoidsByTransferZone, Set.of(ZoneConnectoidType.PT_VEHICLE_STOP),
+            ZoneConnectoidType.ACCESS_OR_EGRESS_TYPES)
         .stream().filter(zone -> !stopsWithoutAccessOrEgressWhenZoningRead.contains(zone))
         .forEach(zone -> planitEntityDiagnostics.registerIssue(
             OsmPlanitEntityIssue.TRANSFER_ZONE_STOP_WITHOUT_ACCESS_EGRESS, zone.getExternalId()));
@@ -141,17 +149,22 @@ public class OsmIntermodalReader implements IntermodalReader<ServiceNetwork, Rou
   /**
    * Finalise the parsed network, with the zoning, then the parsed zoning, each as its settings ask, and sync the ids of
    * each once finalised. The network goes first, since removing its dangling subnetworks takes away the connectoids on
-   * what it removes, which can leave zones dangling
+   * what it removes, which can leave zones dangling. In between, the transfer zones reaching the network only in part
+   * are recorded, see {@link #registerTransferZonesReachingNetworkInPart(Zoning, Set)}
    *
    * @param osmNetworkReader that parsed the network
    * @param network          parsed
    * @param osmZoningReader  that parsed the zoning
    * @param zoning           parsed
+   * @param stopsWithoutAccessOrEgressWhenZoningRead the transfer zones with a stop but no access or egress when the
+   *                                                 zoning was read, by identity
    */
   private void finaliseNetworkThenZoning(OsmIntermodalNetworkReader osmNetworkReader, PlanitOsmNetwork network,
-      OsmIntermodalZoningReader osmZoningReader, Zoning zoning) {
+      OsmIntermodalZoningReader osmZoningReader, Zoning zoning,
+      Set<TransferZone> stopsWithoutAccessOrEgressWhenZoningRead) {
     osmNetworkReader.finaliseParsedNetwork(zoning);
     MacroscopicNetworkModifierUtils.updateAndSyncManagedIdEntitiesContainerXmlIdsToIds(network);
+    registerTransferZonesReachingNetworkInPart(zoning, stopsWithoutAccessOrEgressWhenZoningRead);
     osmZoningReader.finaliseParsedZoning();
     ZoningModifierUtils.updateAndSyncManagedIdEntitiesContainerXmlIdsToIds(zoning);
   }
@@ -237,8 +250,8 @@ public class OsmIntermodalReader implements IntermodalReader<ServiceNetwork, Rou
         zoning.getTransferConnectoids().createIndexByAccessZone(), Set.of(ZoneConnectoidType.PT_VEHICLE_STOP),
         ZoneConnectoidType.ACCESS_OR_EGRESS_TYPES));
 
-    finaliseNetworkThenZoning(osmNetworkReader, network, osmZoningReader, zoning);
-    registerTransferZonesReachingNetworkInPart(zoning, stopsWithoutAccessOrEgressWhenZoningRead);
+    finaliseNetworkThenZoning(
+        osmNetworkReader, network, osmZoningReader, zoning, stopsWithoutAccessOrEgressWhenZoningRead);
     /* once finalising and the checks on transfer zones have run */
     osmNetworkReader.logDiagnosticsSummary();
 

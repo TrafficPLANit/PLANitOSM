@@ -267,8 +267,9 @@ public class BasicOsmReaderTest {
    *       201---202          5
    *       footway, a pedestrian network of its own
    * </pre>
-   * Buses lose the side street, so stop 102 keeps its access and egress but loses its stop. Pedestrians lose the
-   * footway, the only walkable way within reach of stop 101, so it keeps its stop but loses its access and egress
+   * Buses lose the side street, so stop 102 keeps its access and egress but loses its stop, is recorded, and then goes
+   * as dangling, no vehicle stopping there. Pedestrians lose the footway, the only walkable way within reach of stop
+   * 101, so it keeps its stop but loses its access and egress, and stays
    */
   @Test
   public void osmReaderRecordsTransferZonesReachingNetworkInPartOncePruned() throws PlanItException {
@@ -280,13 +281,15 @@ public class BasicOsmReaderTest {
     networkSettings.activateRemoveDanglingSubnetworks(PredefinedModeType.BUS);
     networkSettings.activateRemoveDanglingSubnetworks(PredefinedModeType.PEDESTRIAN);
 
-    osmReader.read();
+    var zoning = osmReader.read().second();
 
     var planitEntityDiagnostics = osmReader.getPlanitEntityDiagnostics();
     assertEquals(List.of("102"), planitEntityDiagnostics.getEntityIds(
         OsmPlanitEntityIssue.TRANSFER_ZONE_ACCESS_EGRESS_WITHOUT_STOP));
     assertEquals(List.of("101"), planitEntityDiagnostics.getEntityIds(
         OsmPlanitEntityIssue.TRANSFER_ZONE_STOP_WITHOUT_ACCESS_EGRESS));
+    assertTrue(zoning.getTransferZones().stream().noneMatch(zone -> zone.getExternalId().equals("102")));
+    assertTrue(zoning.getTransferZones().stream().anyMatch(zone -> zone.getExternalId().equals("101")));
   }
 
   /**

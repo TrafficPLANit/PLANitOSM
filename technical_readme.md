@@ -677,8 +677,9 @@ Who pays on a tolled way, the layer's modes that pay there, comes from its toll 
 
 * For each OSM road mode the most specific toll key naming it decides, as OSM's access tags intend: the mode's own key
   `toll:<mode>`, else the key of the category holding it with the fewest vehicles, so `toll:psv` before
-  `toll:motor_vehicle` before `toll:vehicle` (`OsmModeUtils.findValueOfMostSpecificPrefixedKeyByOsmRoadMode`). With
-  `toll:motor_vehicle=yes` and `toll:motorcycle=no`, motorcycles do not pay and the other motor vehicles do.
+  `toll:motor_vehicle` before `toll:vehicle` (`OsmModeUtils.getPrefixedOsmRoadModesWithValueTag`, through the reader
+  of mode keys the access tags use, `findOsmRoadModesWithValueTagAndVehicleCount`). With `toll:motor_vehicle=yes` and
+  `toll:motorcycle=no`, motorcycles do not pay and the other motor vehicles do.
 * The OSM modes given yes and given no map to the layer's modes as access tags do; a vehicle with no mode in the layer
   is left out. Where vehicles mapped to one mode disagree, such as `toll:bus=no` with `toll:coach=yes`, both mapped to
   bus, the mode pays, with a warning naming the way and the mode, so a toll road does not let it through free.

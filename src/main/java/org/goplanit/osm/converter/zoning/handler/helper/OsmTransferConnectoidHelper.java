@@ -138,57 +138,24 @@ public class OsmTransferConnectoidHelper extends OsmZoningHelperBase {
   }
 
   /**
-   * Find the link segments that are accessible for the given access link, node, mode combination, taking into account
-   * the relative location of the transfer zone if needed, mode compatibility, and vertical plane compatibility. OSM
-   * layer tagging is patchy and inconsistent, so vertical plane compatibility is ONLY enforced if
-   * ignoreOsmVerticalLayerCompatibility==false and the transfer zone has an explicit layer tagged. Otherwise, in our
-   * experience, enforcing this restriction is too risky.
+   * Whether a link and a transfer zone are on compatible vertical planes, for the link to give the zone access link
+   * segments. OSM layer tagging is patchy and inconsistent, so vertical plane compatibility is ONLY enforced if the
+   * transfer zone has an explicit layer tagged. Otherwise, in our experience, enforcing this restriction is too risky.
    *
-   * @param transferZone                        these link segments pertain to
-   * @param accessLink                          that is nominated
-   * @param node                                extreme node of the link
-   * @param accessMode                          eligible access mode
-   * @param mustAvoidCrossingTraffic            indicates of transfer zone must be on the logical side of the road or
-   *                                            if it does not matter
-   * @param ignoreOsmVerticalLayerCompatibility when true we do not filter the link (segments) based on matching OSM
-   *                                            layer index, when false we do
-   * @return found link segments that are deemed valid given the constraints, may be null if no match is found
+   * @param transferZone the link segments would pertain to
+   * @param accessLink   to check
+   * @param accessMode   eligible access mode, whose network layer the link is on
+   * @return true when the transfer zone has no explicit layer or the link is on it, false otherwise
    */
-  private Collection<LinkSegment> findAccessLinkSegmentsForStandAloneTransferZone(
-      TransferZone transferZone,
-      MacroscopicLink accessLink,
-      Node node,
-      Mode accessMode,
-      boolean mustAvoidCrossingTraffic,
-      boolean ignoreOsmVerticalLayerCompatibility) {
-
+  private boolean isVerticalPlaneCompatible(TransferZone transferZone, MacroscopicLink accessLink, Mode accessMode) {
     var referenceNetwork = getZoningReaderData().getPlanitConverterData().getReferenceNetwork();
-    /* transfer zone and link ought to be on same vertical plane ONLY IF the transfer zone has explicit layer
-    registered AND we are not ignoring compatibility */
-    if(!ignoreOsmVerticalLayerCompatibility) {
-      var osmZoningPlanitData = getZoningReaderData().getPlanitConverterData();
-      var osmNetworkLayerData =
-          getNetworkToZoningData().getNetworkLayerData(referenceNetwork.getLayerByMode(accessMode));
+    var osmZoningPlanitData = getZoningReaderData().getPlanitConverterData();
+    var osmNetworkLayerData =
+        getNetworkToZoningData().getNetworkLayerData(referenceNetwork.getLayerByMode(accessMode));
 
-      var osmVerticalLayerIndex = osmZoningPlanitData.getTransferZoneOsmVerticalLayerIndex(transferZone);
-      if (osmVerticalLayerIndex != null &&
-          osmVerticalLayerIndex != osmNetworkLayerData.getLinkVerticalLayerIndex(accessLink)) {
-        return null;
-      }
-    }
-
-    return ZoningConverterUtils.findAccessEntryLinkSegmentsForWaitingArea(
-            transferZone.getExternalId(),
-            transferZone.getGeometry(true),
-            accessLink,
-            accessLink.getExternalId(),
-            node,
-            accessMode,
-            getSettings().getCountryName(),
-            mustAvoidCrossingTraffic,
-            createNominatedAccessLinkSourceIdMapping(transferZone),
-            this.getOverwrittenWaitingAreaSourceIdForNode,
-            getGeoUtils());
+    var osmVerticalLayerIndex = osmZoningPlanitData.getTransferZoneOsmVerticalLayerIndex(transferZone);
+    return osmVerticalLayerIndex == null ||
+        osmVerticalLayerIndex == osmNetworkLayerData.getLinkVerticalLayerIndex(accessLink);
   }
 
   /**
@@ -262,8 +229,9 @@ public class OsmTransferConnectoidHelper extends OsmZoningHelperBase {
 
     /* update mapping since another osmWayId now has multiple planit links and this is needed in the layer data to
     be able to find the correct planit links for (internal) osm nodes */
-    layerData.updateOsmWaysWithMultiplePlanitLinks(PlanitNetworkLayerModifierUtils.convertBrokenLinksByGroupingThemWithCustomKey(
-        brokenLinks, PlanitOsmUtils::parseOsmIdOrNull));
+    layerData.updateOsmWaysWithMultiplePlanitLinks(
+        PlanitNetworkLayerModifierUtils.convertBrokenLinksByGroupingThemWithCustomKey(
+            brokenLinks, PlanitOsmUtils::parseOsmIdOrNull));
   }
 
   /** create directed connectoids, one per link segment provided, all related to the given transfer zone and with
@@ -300,7 +268,8 @@ public class OsmTransferConnectoidHelper extends OsmZoningHelperBase {
           !IterableUtils.asStream(linkSegments).allMatch(
               ls -> osmNetworkLayerData.getLinkVerticalLayerIndex(
                   (Link) ls.getParent()) ==
-                      getZoningReaderData().getPlanitConverterData().getTransferZoneOsmVerticalLayerIndex(transferZone))) {
+                      getZoningReaderData().getPlanitConverterData()
+                          .getTransferZoneOsmVerticalLayerIndex(transferZone))) {
         LOGGER.warning(String.format("OSM vertical layer index (layer=%d) of PLANit transfer zone (%s) not " +
                 "compatible with selected access link segments [%s] for its connectoids, this shouldn't happen, " +
                 "verify correctness", osmVerticalLayerIndex, transferZone.getIdsAsString(),
@@ -840,26 +809,19 @@ public class OsmTransferConnectoidHelper extends OsmZoningHelperBase {
           planitMode, transferZone, osmNode!= null ? osmNode.getId() : null, getSettings());
     }
 
-    /* find access link segments */
-    Collection<LinkSegment> accessLinkSegments = null;
+    /* find access link segments, the vertical planes only compared when the location is not a known stop position */
     boolean ignoreOsmVerticalLayerCompatibility = locationIsKnownOsmStopPosition;
-    for(MacroscopicLink link : planitAccessNode.<MacroscopicLink>getLinks()) {
-      Collection<LinkSegment> linkAccessLinkSegments = findAccessLinkSegmentsForStandAloneTransferZone(
-          transferZone,
-          link,
-          planitAccessNode,
-          planitMode,
-          mustAvoidCrossingTraffic,
-          ignoreOsmVerticalLayerCompatibility);
-
-      if(linkAccessLinkSegments != null && !linkAccessLinkSegments.isEmpty()) {
-        if(accessLinkSegments == null) {
-          accessLinkSegments = linkAccessLinkSegments;
-        }else {
-          accessLinkSegments.addAll(linkAccessLinkSegments);
-        }
-      }
-    }    
+    Collection<LinkSegment> accessLinkSegments = ZoningConverterUtils.findAccessEntryLinkSegmentsForWaitingAreaAtNode(
+        transferZone.getExternalId(),
+        transferZone.getGeometry(true),
+        planitAccessNode,
+        link -> ignoreOsmVerticalLayerCompatibility || isVerticalPlaneCompatible(transferZone, link, planitMode),
+        planitMode,
+        getSettings().getCountryName(),
+        mustAvoidCrossingTraffic,
+        createNominatedAccessLinkSourceIdMapping(transferZone),
+        this.getOverwrittenWaitingAreaSourceIdForNode,
+        getGeoUtils());
       
     if(accessLinkSegments==null || accessLinkSegments.isEmpty()) {
       if(!suppressLogging) LOGGER.warning(String.format(
@@ -1036,8 +998,9 @@ public class OsmTransferConnectoidHelper extends OsmZoningHelperBase {
    * @param maxAllowedStopToTransferZoneDistanceMeters the maximum allowed distance between stop and waiting area that
    *                                                   we allow
    * @param networkLayer the modes relate to
-   * @param ignoreOsmVerticalLayerCompatibility when true the waiting area's vertical layer is not enforced on the access
-   *                                            link segments, as for an explicit stop position, when false it is
+   * @param ignoreOsmVerticalLayerCompatibility when true the waiting area's vertical layer is not enforced on the
+   *                                            access link segments, as for an explicit stop position, when false it
+   *                                            is
    * @param suppressLogging when true suppress logging, false otherwise
    * @return true when one or more connectoids were created or existing ones reused, false otherwise
    */
