@@ -833,8 +833,7 @@ public class OsmNetworkLayerParser {
       var accessibleDirectionType = forwardDirectionLinkSegmentType != null ?
           forwardDirectionLinkSegmentType : backwardDirectionLinkSegmentType;
       boolean oneWayIgnoredOnTrainOrMetroTrack = settings.getRailwaySettings().isIgnoreOneWayOnTrainAndMetroTracks() &&
-          MacroscopicLinkSegmentUtils.isExclusivelyOfModeMatching(
-              accessibleDirectionType, mode -> mode.isRailMode() && !mode.isTramOrLightRailMode());
+          MacroscopicLinkSegmentUtils.isExclusivelyOfModeMatching(accessibleDirectionType, Mode::isTrainOrSubwayMode);
       if(MacroscopicLinkSegmentUtils.isExclusivelyOfTrackType(accessibleDirectionType, TrackModeType.WATER) ||
           oneWayIgnoredOnTrainOrMetroTrack) {
         forwardDirectionLinkSegmentType = accessibleDirectionType;

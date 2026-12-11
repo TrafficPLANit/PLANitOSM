@@ -249,10 +249,11 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
    * other platforms of its stop area. For each given mode it is connected in one direction only for, see
    * {@link ZoningConverterUtils#findDirectionsIfConnectedOneWayOnly}, it gains the connectoids of the given platforms
    * that allow the mode and lie within the stop to waiting area search radius of it, as a stop location the reader
-   * would match to it, with their access link segments that run the other way at the connectoid, see
-   * {@link LinkSegmentUtils#isRunningOppositeToAll}. The radius keeps a large stop area of several stops from
-   * connecting one stop's platform to another's track. No connectoid is added, the existing ones serving more
-   * platforms. A platform the user mapped is left as mapped
+   * would match to it, with their access link segments that run the other way at the connectoid, more than
+   * {@link ZoningConverterUtils#OPPOSITE_DIRECTION_THRESHOLD_DEGREES} from each direction it is connected in, see
+   * {@link LinkSegmentUtils#isAzimuthNearestToMoreThanDegreesFromAll}. The radius keeps a large stop area of several
+   * stops from connecting one stop's platform to another's track. No connectoid is added, the existing ones serving
+   * more platforms. A platform the user mapped is left as mapped
    * <p>
    * Why: where its refs do not tell the platforms apart, a stop matched to this platform on its platform name may
    * belong to another, and on one-way track a stop on the other direction's platform makes services pass it, reverse
@@ -304,7 +305,8 @@ public class OsmZoningPostProcessingHandler extends OsmZoningHandlerBase {
           List<LinkSegment> opposite = entry.getAccessLinkSegments().stream()
               .map(LinkSegment.class::cast)
               .filter(segment -> segment.isModeAllowed(mode) &&
-                  LinkSegmentUtils.isRunningOppositeToAll(segment, location, directions, getGeoUtils()))
+                  LinkSegmentUtils.isAzimuthNearestToMoreThanDegreesFromAll(segment, location, directions,
+                      ZoningConverterUtils.OPPOSITE_DIRECTION_THRESHOLD_DEGREES, getGeoUtils()))
               .collect(Collectors.toList());
           if(!entry.isModeAllowed(mode) || opposite.isEmpty()) {
             continue;
