@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A tolled car ferry across a river between two roads: way 10 (1-2), primary, two-way, on the west bank; way 20
+     (2-3), route=ferry, toll=yes, motorcar=yes, foot=yes, about 140 m; way 11 (3-4), primary, two-way, on the east
+     bank -->
+<osm version="0.6" generator="hand-made for PLANitOSM toll road tests">
+  <node id="1" lat="-34.8700" lon="150.7000"/>
+  <node id="2" lat="-34.8700" lon="150.7050"/>
+  <node id="3" lat="-34.8700" lon="150.7065"/>
+  <node id="4" lat="-34.8700" lon="150.7115"/>
+  <way id="10">
+    <nd ref="1"/><nd ref="2"/>
+    <tag k="highway" v="primary"/>
+  </way>
+  <way id="20">
+    <nd ref="2"/><nd ref="3"/>
+    <tag k="route" v="ferry"/>
+    <tag k="toll" v="yes"/>
+    <tag k="motorcar" v="yes"/>
+    <tag k="foot" v="yes"/>
+  </way>
+  <way id="11">
+    <nd ref="3"/><nd ref="4"/>
+    <tag k="highway" v="primary"/>
+  </way>
+</osm>

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two stations on double track, each track tagged oneway=yes, each platform with a stop position on its down track
+     only.
+     Station 1: way 80 (1-2-3), the down track, travelled east, and way 81 (5-4), the up track, travelled west, about 4.4 m
+     north of it. Platform 90 (11-12), refs 1 and 2, runs between them, 2.2 m from each, its stop position node 2, in
+     stop area 100.
+     Station 2, about 550 m south, underground: way 82 (21-22-23), the down track, and way 83 (25-24), the up track, both
+     tagged level=-2 but no layer. Platform 91 (31-32), ref 2, between them, tagged layer=-2 and level=-2, its stop
+     position node 22, in stop area 101: the platform's layer differs from its tracks', as at Wolli Creek, Sydney -->
+<osm version="0.6" generator="hand-made for PLANitOSM railway tests">
+  <node id="1" lat="-33.90000" lon="151.2000"/>
+  <node id="2" lat="-33.90000" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="stop"/>
+    <tag k="train" v="yes"/>
+    <tag k="local_ref" v="2"/>
+  </node>
+  <node id="3" lat="-33.90000" lon="151.2020"/>
+  <node id="4" lat="-33.89996" lon="151.2000"/>
+  <node id="5" lat="-33.89996" lon="151.2020"/>
+  <node id="11" lat="-33.89998" lon="151.2006"/>
+  <node id="12" lat="-33.89998" lon="151.2014"/>
+  <node id="21" lat="-33.90500" lon="151.2000"/>
+  <node id="22" lat="-33.90500" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="stop"/>
+    <tag k="train" v="yes"/>
+    <tag k="local_ref" v="2"/>
+  </node>
+  <node id="23" lat="-33.90500" lon="151.2020"/>
+  <node id="24" lat="-33.90496" lon="151.2000"/>
+  <node id="25" lat="-33.90496" lon="151.2020"/>
+  <node id="31" lat="-33.90498" lon="151.2006"/>
+  <node id="32" lat="-33.90498" lon="151.2014"/>
+  <way id="80">
+    <nd ref="1"/><nd ref="2"/><nd ref="3"/>
+    <tag k="railway" v="rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="81">
+    <nd ref="5"/><nd ref="4"/>
+    <tag k="railway" v="rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="82">
+    <nd ref="21"/><nd ref="22"/><nd ref="23"/>
+    <tag k="railway" v="rail"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="level" v="-2"/>
+  </way>
+  <way id="83">
+    <nd ref="25"/><nd ref="24"/>
+    <tag k="railway" v="rail"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="level" v="-2"/>
+  </way>
+  <way id="90">
+    <nd ref="11"/><nd ref="12"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="train" v="yes"/>
+    <tag k="ref" v="1;2"/>
+    <tag k="name" v="Station"/>
+  </way>
+  <way id="91">
+    <nd ref="31"/><nd ref="32"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="train" v="yes"/>
+    <tag k="ref" v="2"/>
+    <tag k="layer" v="-2"/>
+    <tag k="level" v="-2"/>
+    <tag k="name" v="Underground station"/>
+  </way>
+  <relation id="100">
+    <member type="node" ref="2" role="stop"/>
+    <member type="way" ref="90" role="platform"/>
+    <tag k="type" v="public_transport"/>
+    <tag k="public_transport" v="stop_area"/>
+    <tag k="name" v="Station"/>
+  </relation>
+  <relation id="101">
+    <member type="node" ref="22" role="stop"/>
+    <member type="way" ref="91" role="platform"/>
+    <tag k="type" v="public_transport"/>
+    <tag k="public_transport" v="stop_area"/>
+    <tag k="name" v="Underground station"/>
+  </relation>
+</osm>

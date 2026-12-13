@@ -1,0 +1,77 @@
+# The kind of these settings and the version of their keys
+planitOsmConverterSettings: 1
+# The country whose defaults apply, by its full English name, such as Australia
+country: Australia
+# --- standard ---
+# The OSM file to read, such as data/sydney.osm.pbf, as a path relative to this settings file or a URL
+inputSource: https://example.org/data/sydney.osm.pbf
+# The area to read, exactly one of: box (west, east, south and north, in degrees), polygon (as WKT, in degrees of
+# longitude and latitude) or osmBoundary (the name, and optionally type and adminLevel, of an OSM boundary)
+boundingArea: {polygon: 'POLYGON ((150.5 -34.2, 150.5 -33.5, 151.4 -33.5, 151.4 -34.2, 150.5 -34.2))'}
+# --- uncommon ---
+# Keep the OSM tags of each way and node on the links and nodes made from it
+retainOsmTags: true
+publicTransport:
+  # The settings of parsing public transport: stops, platforms and stations, how they are matched, and corrections
+  # --- standard ---
+  # Parse the public transport infrastructure: stops, platforms and stations
+  active: false
+  # --- common ---
+  # Remove transfer zone groups, such as stations, that hold no transfer zone
+  removeDanglingTransferZoneGroups: false
+  # Remove transfer zones with no connectoid on the network
+  removeDanglingZones: false
+  # --- uncommon ---
+  accessEgressInjection:
+    # Linking stops to the nearby network so passengers can reach them, such as ferry stops to the land network
+    # --- common ---
+    # Connect a bus stop off the road network to the nearest road its passengers can walk on
+    connectBusBasedStopsToPassengerNetwork: false
+    # Connect a ferry stop off the land network to the nearest road its passengers can use
+    connectFerryStopsToNearbyLandNetwork: false
+    # Connect a rail-based stop off the road network to the nearest road its passengers can walk or cycle on
+    connectRailBasedStopsToPassengerNetwork: false
+    # --- uncommon ---
+    # Furthest the road network may be from a bus stop connected to it, in metres
+    busBasedStopToPassengerNetworkSearchRadiusMeters: 30.0
+    # Connect stops by the road modes when no walking or cycling mode is modelled
+    fallbackOnRoadModesWithoutActiveModes: false
+    # Furthest the land network may be from a ferry stop connected to it, in metres
+    ferryStopToLandNetworkSearchRadiusMeters: 400.0
+    # Furthest the road network may be from a rail-based stop connected to it, in metres
+    railBasedStopToPassengerNetworkSearchRadiusMeters: 150.0
+  # Connect a ferry stop on no road or waterway to the nearest ferry route by a new link
+  connectDanglingFerryStopToNearbyFerryRoute: false
+  # Furthest a ferry route may be from a ferry stop it is connected to, in metres
+  ferryStopToFerryRouteSearchRadiusMeters: 80.0
+  # Distance from its ideal stop point within which an end node of a link is used for a stop without a known stop
+  # location, rather than breaking the link, in metres
+  maxEndNodeToIdealStopPointMeters: 8.0
+  # Distance from its ideal stop point within which a shape point of a link is used to break the link for a stop without
+  # a known stop location, in metres
+  maxShapePointToIdealStopPointMeters: 4.0
+  # OSM nodes not to parse as public transport, by node id (adds to the list)
+  osmNodesExcludedFromParsing: [601]
+  # The OSM way the stop of a waiting area goes on, by waiting area id, under its OSM entity type (adds or replaces by
+  # key)
+  osmWayOfWaitingAreaOverrides:
+    Node: {602: 603}
+  # OSM ways not to parse as public transport, by way id (adds to the list)
+  osmWaysExcludedFromParsing: [604]
+  # Furthest the tracks may be from a station without platforms that they are matched to, in metres
+  stationToParallelTracksSearchRadiusMeters: 30.0
+  # Furthest a waiting area may be from the station it is matched to when OSM does not relate them, in metres
+  stationToWaitingAreaSearchRadiusMeters: 30.0
+  # Furthest a stop location may be from the waiting area, such as a platform, it is matched to when OSM does not relate
+  # them, in metres
+  stopToWaitingAreaSearchRadiusMeters: 20.0
+  # The only OSM modes of waiting areas, by waiting area id, under its OSM entity type (adds or replaces by key)
+  waitingAreaModeAccessOverrides:
+    Way: {605: [bus]}
+  # The waiting area of OSM stop locations, by stop location node id, under the waiting area's OSM entity type (adds or
+  # replaces by key)
+  waitingAreaOfStopLocationOverrides:
+    Way: {606: 607}
+  # --- rare ---
+  # OSM stop area relations nothing is logged about, by relation id (adds to the list)
+  suppressStopAreaLoggingOfOsmRelations: [608]

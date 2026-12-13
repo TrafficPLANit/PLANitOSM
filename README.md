@@ -34,6 +34,49 @@ It is important to understand that ways and relations reference other objects us
 For example, a way is just a sequence of node ids. To interpret the geometry of the way, you have to assemble a sequence of coordinates from the references by finding the referenced nodes by their id.
 ```
 
+## Settings files
+
+The OSM readers' settings can be made from YAML settings files, headed `planitOsmConverterSettings: 1`.
+How the files, their keys and the annotations behind them work is explained in the
+[PLANitUtils technical readme](https://github.com/TrafficPLANit/PLANitUtils/blob/develop/technical_readme.md).
+
+A minimal file:
+
+```yaml
+planitOsmConverterSettings: 1
+country: Australia
+inputSource: sydney.osm.pbf
+```
+
+made into settings and used with
+
+```java
+// country: whose defaults apply, such as speed limits; inputSource: the OSM file to read
+var settings = OsmNetworkReaderSettings.createFromYaml(
+    List.of(SettingsSource.ofFile(Path.of("osm_reader.yaml"))));
+var reader = OsmNetworkReaderFactory.create(settings);
+```
+
+A relative path in a file is read against the folder of that file. The list can hold several files, applied in
+order, so a later file changes what an earlier one set.
+
+Every key with its description and default, a starting point for a file of your own, is written by
+
+```java
+new OsmNetworkReaderSettings().writeToYamlFile(Path.of("osm_network_reader.yaml"),
+    SettingsFileContentType.ALL_KEYS, true, true);
+```
+
+with any of these settings classes:
+
+| Reads | Settings class |
+|---|---|
+| the network | `OsmNetworkReaderSettings` |
+| the public transport stops | `OsmPublicTransportReaderSettings` |
+| both | `OsmIntermodalReaderSettings` |
+
+Keys without a default, such as `inputSource`, are written commented out, to fill in.
+
 ## Development
 
 ### Maven parent

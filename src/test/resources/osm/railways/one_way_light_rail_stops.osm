@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two light rail stops on double track, each track tagged oneway=yes.
+     Stop 1, as Chinatown in Sydney: way 60 (41-42-43), the track travelled east, and way 61 (45-46-44), the track
+     travelled west, 4.6 m north of it. Between them two platforms side by side in one stop area (relation 110), each
+     with a stop position on its own track: platform 71, 1.0 m from way 60, ref=1 and name 1, stop position 42; platform
+     70, 1.3 m from way 61, ref=2 and local_ref=1, stop position 46. Platform name 1 is on both platforms.
+     Stop 2, about 550 m south: way 62 (61-62-63) travelled east and way 63 (65-66-64) travelled west, 4.6 m north of
+     it; one platform, 72, 1.0 m from way 62, ref=1;2, alone in its stop area (relation 111) with stop position 62.
+     Stop 3, about 550 m south again, as a Melbourne tram stop: way 64 (81-82-83) travelled east and way 65
+     (85-86-84) travelled west; platforms 73, 1.0 m from way 64, and 74, 1.3 m from way 65, both ref=114, the stop
+     number, in one stop area (relation 112), with stop positions 82 and 86.
+     Stop 4, 550 m further south, as stop 1 but neither platform with a ref: ways 66 (101-102-103) east and 67
+     (105-106-104) west, platforms 75 and 76 in stop area 113, stop positions 102 and 106.
+     Stop 5, 550 m further south, as stop 1 but with clear refs: ways 68 (121-122-123) east and 69 (125-126-124)
+     west, platform 77 ref=1 by way 68 and platform 78 ref=2 by way 69, in stop area 114, stop positions 122 and
+     126.
+     Stop 6, 550 m further south, two stops in one stop area (relation 115): ways 160 (141-142-143) east and 161
+     (145-146-144) west; platform 162 by way 160 at the west end with stop position 142, platform 163 by way 161
+     at the east end with stop position 146, about 80 m apart, neither with a ref -->
+<osm version="0.6" generator="hand-made for PLANitOSM railway tests">
+  <node id="41" lat="-33.910000" lon="151.2000"/>
+  <node id="42" lat="-33.910000" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="43" lat="-33.910000" lon="151.2020"/>
+  <node id="44" lat="-33.909959" lon="151.2000"/>
+  <node id="45" lat="-33.909959" lon="151.2020"/>
+  <node id="46" lat="-33.909959" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="51" lat="-33.909991" lon="151.2006"/>
+  <node id="52" lat="-33.909991" lon="151.2014"/>
+  <node id="53" lat="-33.909971" lon="151.2006"/>
+  <node id="54" lat="-33.909971" lon="151.2014"/>
+  <node id="61" lat="-33.915000" lon="151.2000"/>
+  <node id="62" lat="-33.915000" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="63" lat="-33.915000" lon="151.2020"/>
+  <node id="64" lat="-33.914959" lon="151.2000"/>
+  <node id="65" lat="-33.914959" lon="151.2020"/>
+  <node id="66" lat="-33.914959" lon="151.2010"/>
+  <node id="71" lat="-33.914991" lon="151.2006"/>
+  <node id="72" lat="-33.914991" lon="151.2014"/>
+  <node id="81" lat="-33.920000" lon="151.2000"/>
+  <node id="82" lat="-33.920000" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="83" lat="-33.920000" lon="151.2020"/>
+  <node id="84" lat="-33.919959" lon="151.2000"/>
+  <node id="85" lat="-33.919959" lon="151.2020"/>
+  <node id="86" lat="-33.919959" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="91" lat="-33.919991" lon="151.2006"/>
+  <node id="92" lat="-33.919991" lon="151.2014"/>
+  <node id="93" lat="-33.919971" lon="151.2006"/>
+  <node id="94" lat="-33.919971" lon="151.2014"/>
+  <node id="101" lat="-33.925000" lon="151.2000"/>
+  <node id="102" lat="-33.925000" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="103" lat="-33.925000" lon="151.2020"/>
+  <node id="104" lat="-33.924959" lon="151.2000"/>
+  <node id="105" lat="-33.924959" lon="151.2020"/>
+  <node id="106" lat="-33.924959" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="111" lat="-33.924991" lon="151.2006"/>
+  <node id="112" lat="-33.924991" lon="151.2014"/>
+  <node id="113" lat="-33.924971" lon="151.2006"/>
+  <node id="114" lat="-33.924971" lon="151.2014"/>
+  <node id="121" lat="-33.930000" lon="151.2000"/>
+  <node id="122" lat="-33.930000" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="123" lat="-33.930000" lon="151.2020"/>
+  <node id="124" lat="-33.929959" lon="151.2000"/>
+  <node id="125" lat="-33.929959" lon="151.2020"/>
+  <node id="126" lat="-33.929959" lon="151.2010">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="131" lat="-33.929991" lon="151.2006"/>
+  <node id="132" lat="-33.929991" lon="151.2014"/>
+  <node id="133" lat="-33.929971" lon="151.2006"/>
+  <node id="134" lat="-33.929971" lon="151.2014"/>
+  <node id="141" lat="-33.935000" lon="151.2000"/>
+  <node id="142" lat="-33.935000" lon="151.2005">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="143" lat="-33.935000" lon="151.2022"/>
+  <node id="144" lat="-33.934959" lon="151.2000"/>
+  <node id="145" lat="-33.934959" lon="151.2022"/>
+  <node id="146" lat="-33.934959" lon="151.2017">
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="railway" v="tram_stop"/>
+    <tag k="light_rail" v="yes"/>
+  </node>
+  <node id="151" lat="-33.934991" lon="151.2002"/>
+  <node id="152" lat="-33.934991" lon="151.2008"/>
+  <node id="153" lat="-33.934971" lon="151.2014"/>
+  <node id="154" lat="-33.934971" lon="151.2020"/>
+  <way id="60">
+    <nd ref="41"/><nd ref="42"/><nd ref="43"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="61">
+    <nd ref="45"/><nd ref="46"/><nd ref="44"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="62">
+    <nd ref="61"/><nd ref="62"/><nd ref="63"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="63">
+    <nd ref="65"/><nd ref="66"/><nd ref="64"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="70">
+    <nd ref="53"/><nd ref="54"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="ref" v="2"/>
+    <tag k="local_ref" v="1"/>
+    <tag k="name" v="Stop 1"/>
+  </way>
+  <way id="71">
+    <nd ref="51"/><nd ref="52"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="ref" v="1"/>
+    <tag k="name" v="1"/>
+  </way>
+  <way id="72">
+    <nd ref="71"/><nd ref="72"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="ref" v="1;2"/>
+    <tag k="name" v="Stop 2"/>
+  </way>
+  <way id="64">
+    <nd ref="81"/><nd ref="82"/><nd ref="83"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="65">
+    <nd ref="85"/><nd ref="86"/><nd ref="84"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="73">
+    <nd ref="91"/><nd ref="92"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="ref" v="114"/>
+    <tag k="name" v="Stop 3"/>
+  </way>
+  <way id="74">
+    <nd ref="93"/><nd ref="94"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="ref" v="114"/>
+    <tag k="name" v="Stop 3"/>
+  </way>
+  <way id="66">
+    <nd ref="101"/><nd ref="102"/><nd ref="103"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="67">
+    <nd ref="105"/><nd ref="106"/><nd ref="104"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="75">
+    <nd ref="111"/><nd ref="112"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="name" v="Stop 4"/>
+  </way>
+  <way id="76">
+    <nd ref="113"/><nd ref="114"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="name" v="Stop 4"/>
+  </way>
+  <way id="68">
+    <nd ref="121"/><nd ref="122"/><nd ref="123"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="69">
+    <nd ref="125"/><nd ref="126"/><nd ref="124"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="77">
+    <nd ref="131"/><nd ref="132"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="ref" v="1"/>
+    <tag k="name" v="Stop 5"/>
+  </way>
+  <way id="78">
+    <nd ref="133"/><nd ref="134"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="ref" v="2"/>
+    <tag k="name" v="Stop 5"/>
+  </way>
+  <way id="160">
+    <nd ref="141"/><nd ref="142"/><nd ref="143"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="161">
+    <nd ref="145"/><nd ref="146"/><nd ref="144"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="162">
+    <nd ref="151"/><nd ref="152"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="name" v="Stop 6"/>
+  </way>
+  <way id="163">
+    <nd ref="153"/><nd ref="154"/>
+    <tag k="railway" v="platform"/>
+    <tag k="public_transport" v="platform"/>
+    <tag k="light_rail" v="yes"/>
+    <tag k="name" v="Stop 6"/>
+  </way>
+  <relation id="110">
+    <member type="node" ref="42" role="stop"/>
+    <member type="node" ref="46" role="stop"/>
+    <member type="way" ref="70" role="platform"/>
+    <member type="way" ref="71" role="platform"/>
+    <tag k="type" v="public_transport"/>
+    <tag k="public_transport" v="stop_area"/>
+    <tag k="name" v="Stop 1"/>
+  </relation>
+  <relation id="111">
+    <member type="node" ref="62" role="stop"/>
+    <member type="way" ref="72" role="platform"/>
+    <tag k="type" v="public_transport"/>
+    <tag k="public_transport" v="stop_area"/>
+    <tag k="name" v="Stop 2"/>
+  </relation>
+  <relation id="112">
+    <member type="node" ref="82" role="stop"/>
+    <member type="node" ref="86" role="stop"/>
+    <member type="way" ref="73" role="platform"/>
+    <member type="way" ref="74" role="platform"/>
+    <tag k="type" v="public_transport"/>
+    <tag k="public_transport" v="stop_area"/>
+    <tag k="name" v="Stop 3"/>
+  </relation>
+  <relation id="113">
+    <member type="node" ref="102" role="stop"/>
+    <member type="node" ref="106" role="stop"/>
+    <member type="way" ref="75" role="platform"/>
+    <member type="way" ref="76" role="platform"/>
+    <tag k="type" v="public_transport"/>
+    <tag k="public_transport" v="stop_area"/>
+    <tag k="name" v="Stop 4"/>
+  </relation>
+  <relation id="114">
+    <member type="node" ref="122" role="stop"/>
+    <member type="node" ref="126" role="stop"/>
+    <member type="way" ref="77" role="platform"/>
+    <member type="way" ref="78" role="platform"/>
+    <tag k="type" v="public_transport"/>
+    <tag k="public_transport" v="stop_area"/>
+    <tag k="name" v="Stop 5"/>
+  </relation>
+  <relation id="115">
+    <member type="node" ref="142" role="stop"/>
+    <member type="node" ref="146" role="stop"/>
+    <member type="way" ref="162" role="platform"/>
+    <member type="way" ref="163" role="platform"/>
+    <tag k="type" v="public_transport"/>
+    <tag k="public_transport" v="stop_area"/>
+    <tag k="name" v="Stop 6"/>
+  </relation>
+</osm>

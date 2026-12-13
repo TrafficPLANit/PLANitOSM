@@ -6,7 +6,7 @@
 	<parent>
     <groupId>org.goplanit.parentpom</groupId>
     <artifactId>planit-parentpom</artifactId>
-		<version>0.4.0</version>
+		<version>0.5.a1</version>
 	</parent>
 
 	<groupId>org.goplanit.osm</groupId>
@@ -29,11 +29,16 @@
 	
 	<!-- versions inherited from parent -->
 	<dependencies>
-	
+
 	   <dependency>
 			<groupId>org.goplanit</groupId>
 			<artifactId>planit-core</artifactId>
 	   </dependency>
+
+		<dependency>
+			<groupId>org.goplanit.utils</groupId>
+			<artifactId>planit-utils</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.goplanit.io</groupId>
@@ -41,8 +46,14 @@
 		</dependency>
 
 		<dependency>
+			<groupId>org.goplanit.geoio</groupId>
+			<artifactId>planit-geoio</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<dependency>
 			<groupId>org.geotools</groupId>
-			<artifactId>gt-geometry</artifactId>
+			<artifactId>gt-main</artifactId>
 		</dependency>
 		
 		<!-- https://mvnrepository.com/artifact/de.topobyte/osm4j-core -->
@@ -67,6 +78,7 @@
 			<artifactId>junit-jupiter-engine</artifactId>
 			<optional>true</optional>
 		</dependency>
+
 	</dependencies>
 	
 	<build>
@@ -112,6 +124,25 @@
 							<!--  place generated javadocs in /docs directory of root-->
 							<destDir>docs</destDir>
 							<includeDependencySources>false</includeDependencySources>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<version>3.1.0</version>
+				<executions>
+					<!-- the log file handler (see logging.properties) does not make the logs folder, so make it before the tests run -->
+					<execution>
+						<id>make-logs-folder</id>
+						<phase>process-test-resources</phase>
+						<goals>
+							<goal>run</goal>
+						</goals>
+						<configuration>
+							<target>
+								<mkdir dir="${project.basedir}/logs" />
+							</target>
 						</configuration>
 					</execution>
 				</executions>

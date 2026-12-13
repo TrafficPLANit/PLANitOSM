@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Railways tagged oneway: a light rail loop of three ways, each tagged oneway=yes and so travelled one way round, as
+     the L1 line's loop at Central: way 70 (1-2), way 71 (2-3) and way 72 (3-1); way 73 (4-5), rail tagged oneway=-1, so
+     travelled against its geometry; and way 74 (6-7), light rail tagged oneway=alternating, a single track used both
+     ways in turn -->
+<osm version="0.6" generator="hand-made for PLANitOSM railway tests">
+  <node id="1" lat="-33.8800" lon="151.2000"/>
+  <node id="2" lat="-33.8800" lon="151.2030"/>
+  <node id="3" lat="-33.8820" lon="151.2015"/>
+  <node id="4" lat="-33.8850" lon="151.2000"/>
+  <node id="5" lat="-33.8850" lon="151.2030"/>
+  <node id="6" lat="-33.8870" lon="151.2000"/>
+  <node id="7" lat="-33.8870" lon="151.2030"/>
+  <way id="70">
+    <nd ref="1"/><nd ref="2"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="71">
+    <nd ref="2"/><nd ref="3"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="72">
+    <nd ref="3"/><nd ref="1"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="73">
+    <nd ref="4"/><nd ref="5"/>
+    <tag k="railway" v="rail"/>
+    <tag k="oneway" v="-1"/>
+  </way>
+  <way id="74">
+    <nd ref="6"/><nd ref="7"/>
+    <tag k="railway" v="light_rail"/>
+    <tag k="oneway" v="alternating"/>
+  </way>
+</osm>
