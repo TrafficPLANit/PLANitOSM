@@ -33,6 +33,10 @@ import org.goplanit.utils.settings.SettingsValueConverter;
  */
 public final class OsmBoundarySettingsConverter implements SettingsValueConverter<OsmBoundary> {
 
+  /** Default constructor. */
+  public OsmBoundarySettingsConverter() {
+  }
+
   /** reads and writes the box and polygon forms */
   private static final PolygonSettingsConverter POLYGON_CONVERTER = new PolygonSettingsConverter();
 
