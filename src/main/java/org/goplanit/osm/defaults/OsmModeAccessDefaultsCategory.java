@@ -228,6 +228,7 @@ public class OsmModeAccessDefaultsCategory {
    *
    * @param key to use
    * @param wayType to use
+   * @param logChanges not used, the removal is never logged
    * @param osmModes to remove
    */
   protected void removeDefaultAllowedModes(String key, String wayType, boolean logChanges, String... osmModes) {

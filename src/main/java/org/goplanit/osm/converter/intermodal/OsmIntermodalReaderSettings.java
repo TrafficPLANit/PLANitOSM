@@ -24,6 +24,7 @@ import org.goplanit.utils.settings.annotations.SettingsSection;
 import org.goplanit.utils.settings.annotations.SettingsTopLevelValue;
 
 import java.net.URL;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -124,7 +125,7 @@ public class OsmIntermodalReaderSettings implements ConverterReaderSettings, Yam
    * @param countryName to use
    */
   public OsmIntermodalReaderSettings(final String inputSource, final String countryName) {
-    this(UrlUtils.createFrom(inputSource), countryName);
+    this(UrlUtils.createFromLocalAbsoluteOrRelativePath(Path.of(inputSource)), countryName);
   }
 
   /**

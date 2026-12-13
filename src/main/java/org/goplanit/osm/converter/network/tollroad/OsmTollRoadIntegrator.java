@@ -130,7 +130,7 @@ public class OsmTollRoadIntegrator {
    * every junction node: the tolled ways with their links and who pays, see {@link #createTolledWays()}, grouped into
    * the toll roads to build, see {@link OsmTollRoadsFromContiguousTolledWays}, each registered in the order of the
    * lowest OSM way id it holds, see {@link #registerTollRoads(OsmTollRoadsFromContiguousTolledWays)}. The tracked tags
-   * are left as they are, for {@link #reset()} to clear
+   * are left as they are, for {@code reset()} to clear once it is added (#92)
    */
   public void execute() {
     var tolledWays = createTolledWays();
